@@ -1198,26 +1198,45 @@ function renderEquipe(){
 }
 
 /* ---- BADGE ABSENT dans opBar ---- */
-function absentBadge(op, day){
-  // Calcule la date du jour dans la semaine affichée
+function getDayDate(day){
   const now=new Date();
   const base=new Date(now);base.setDate(now.getDate()+(weekOffset||0)*7);
   const dow=base.getDay();
   const monday=new Date(base);monday.setDate(base.getDate()-dow+(dow===0?-6:1));
   const dayIdx=DAYS.indexOf(day);
   const dayDate=new Date(monday);dayDate.setDate(monday.getDate()+dayIdx);
-  const dateStr=tsToStr(dayDate.getTime());
-  if(isAbsent(op,dateStr)){
-    const lbl=getAbsentLabel(op,dateStr)||"Congés";
-    return`<span style="font-size:11px;font-weight:600;padding:2px 7px;border-radius:99px;background:#FEF9C3;color:#713F12;border:1px solid #FDE047;flex-shrink:0">🏖️ ${lbl}</span>`;
-  }
-  return "";
+  return tsToStr(dayDate.getTime());
 }
 
-/* ---- OVERRIDE opBar to include absent badge ---- */
+function isAbsentDay(op,day){
+  return isAbsent(op,getDayDate(day));
+}
+
+/* ---- opBar avec blocage + suggestion remplacement ---- */
 function opBar(day){
   const op=(window.ST.operateurs&&window.ST.operateurs[day])||null;
   const sel=Array.isArray(op)?op:(op?[op]:[]);
+
+  // Remplaçants disponibles (non absents ce jour)
+  const dispo=OPERATEURS.filter(o=>!isAbsentDay(o,day));
+  const absents=OPERATEURS.filter(o=>isAbsentDay(o,day));
+
+  // Si une personne sélectionnée est absente → proposition auto de remplacement
+  const selectedAbsents=sel.filter(o=>isAbsentDay(o,day));
+  let alertHtml="";
+  if(selectedAbsents.length>0){
+    const suggestions=dispo.filter(o=>!sel.includes(o));
+    const suggestHtml=suggestions.length
+      ? suggestions.map(o=>`<button onclick="event.stopPropagation();replaceOp('${day}','${selectedAbsents[0]}','${o}')"
+          style="font-size:11px;padding:3px 8px;border-radius:99px;border:1px solid var(--green);background:var(--green-l);color:var(--green-d);cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600">
+          ↩ ${OP_LABEL[o]}</button>`).join("")
+      : `<span style="font-size:11px;color:var(--red)">Toute l'équipe est absente !</span>`;
+    alertHtml=`<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 8px;background:#FFFBEB;border:1px solid #FDE047;border-radius:var(--rs);margin-bottom:4px;font-size:12px">
+      <span style="flex-shrink:0">⚠️ <strong>${selectedAbsents.map(o=>OP_LABEL[o]).join(", ")}</strong> en congés ce jour</span>
+      ${suggestHtml}
+    </div>`;
+  }
+
   let label="Qui fait la météo ?";
   if(sel.length===1)label="✦ "+OP_LABEL[sel[0]];
   if(sel.length===2)label="✦ "+OP_LABEL[sel[0]]+" & "+OP_LABEL[sel[1]];
@@ -1225,16 +1244,45 @@ function opBar(day){
   const barStyle=sel.length===2
     ?`background:linear-gradient(135deg,${sel[0]==='chris'?'#DBEAFE':sel[0]==='camille'?'#FCE7F3':'#D1FAE5'} 50%,${sel[1]==='chris'?'#DBEAFE':sel[1]==='camille'?'#FCE7F3':'#D1FAE5'} 50%);border-color:var(--border-md)`
     :"";
-  const absentBadges=sel.map(o=>absentBadge(o,day)).join("");
-  return`<div class="op-bar ${cls}" style="${barStyle};flex-wrap:wrap;gap:6px">
-    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;min-width:0">
-      <span class="op-who ${sel.length===1?sel[0]:''}" style="${sel.length===2?'color:var(--text);font-weight:500':''}font-size:12px;flex-shrink:0">${label}</span>
-      ${absentBadges}
-    </div>
-    <div class="op-btns" style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0">
-      ${OPERATEURS.map(o=>`<button class="op-btn ${o}${sel.includes(o)?" active":""}" style="flex-shrink:0;padding:4px 8px;font-size:11px" onclick="event.stopPropagation();setOp('${day}','${o}')">${OP_LABEL[o]}</button>`).join("")}
+
+  // Boutons : grisés + barré si absent, avec icône congés
+  const btns=OPERATEURS.map(o=>{
+    const absent=isAbsentDay(o,day);
+    const active=sel.includes(o);
+    const absentStyle=absent?`opacity:0.4;text-decoration:line-through;cursor:not-allowed;`:``;
+    const absentTitle=absent?` title="${OP_LABEL[o]} est en congés ce jour"`:"";
+    return`<button class="op-btn ${o}${active?" active":""}"
+      style="flex-shrink:0;padding:4px 8px;font-size:11px;${absentStyle}"
+      onclick="event.stopPropagation();${absent?`showAbsentWarning('${o}','${day}')`:`setOp('${day}','${o}')`}"
+      ${absentTitle}>${absent?"🏖️ ":""}${OP_LABEL[o]}</button>`;
+  }).join("");
+
+  return`<div style="margin-bottom:6px">
+    ${alertHtml}
+    <div class="op-bar ${cls}" style="${barStyle};flex-wrap:wrap;gap:6px">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;min-width:0">
+        <span class="op-who ${sel.length===1?sel[0]:''}" style="${sel.length===2?'color:var(--text);font-weight:500':''}font-size:12px;flex-shrink:0">${label}</span>
+      </div>
+      <div class="op-btns" style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0">
+        ${btns}
+      </div>
     </div>
   </div>`;
+}
+
+function showAbsentWarning(op,day){
+  const lbl=getAbsentLabel(op,getDayDate(day))||"Congés";
+  alert(`🏖️ ${OP_LABEL[op]} est en congés ce jour (${lbl}).\nChoisissez un remplaçant disponible.`);
+}
+
+function replaceOp(day,oldOp,newOp){
+  if(!window.ST.operateurs)window.ST.operateurs={};
+  let sel=window.ST.operateurs[day];
+  sel=Array.isArray(sel)?sel:(sel?[sel]:[]);
+  sel=sel.filter(o=>o!==oldOp);
+  if(!sel.includes(newOp))sel=[...sel,newOp];
+  window.ST.operateurs[day]=sel.length?sel:null;
+  window.fbSave();renderPlanning();
 }
 
 /* ---- Init congés locale ---- */
