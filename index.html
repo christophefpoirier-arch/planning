@@ -382,6 +382,7 @@ function syncBadge(s){
 
 window.fbSave = function(){
   syncBadge("sync");
+  window.ST.savedWn = window.browsingWn||window.currentWn;
   try{localStorage.setItem("planning_v5",JSON.stringify(window.ST));}catch(e){}
   const curWn=window.browsingWn||window.currentWn;
   if(curWn===window.currentWn){
@@ -426,19 +427,69 @@ window.fbLoadNote = function(wkey, cb){
 
 onValue(SREF, snap=>{
   const v=snap.val();
+  const curKey=window.currentWn;
+
   if(v && v.tasks){
-    window.ST_MAIN=v;
-    if(!window.browsingWn||window.browsingWn===window.currentWn){
-      window.ST=v;
-      if(!window.ST.done)window.ST.done={};
-      if(!window.ST.free)window.ST.free={};
-      if(!window.ST.operateurs)window.ST.operateurs={};
+    // Détection changement de semaine : si les données sauvegardées appartiennent à une ancienne semaine
+    const savedKey=v.savedWn||"";
+    if(savedKey && savedKey!==curKey){
+      // Archiver automatiquement l'ancienne semaine
+      const oldData=v;
+      const oldWn=savedKey;
+      // Calculer stats pour l'archive
+      let tot=0,dn=0;
+      const days={};
+      const DAYS_LIST=["lundi","mardi","mercredi","jeudi","vendredi"];
+      DAYS_LIST.forEach(day=>{
+        if(!oldData.tasks[day])return;
+        const tasks=[];
+        let dt=0,dd=0;
+        oldData.tasks[day].forEach(sec=>sec.tasks.forEach(tk=>{
+          if(tk.m){[1,2,3].forEach(j=>{dt++;if(oldData.done[tk.id+"_j"+j])dd++;});}
+          else{dt++;if(oldData.done[tk.id])dd++;}
+          tasks.push({n:tk.n,done:tk.m?[1,2,3].every(j=>oldData.done[tk.id+"_j"+j]):!!oldData.done[tk.id]});
+        }));
+        days[day]={tasks,done:dd,total:dt};
+        tot+=dt;dn+=dd;
+      });
+      const pct=tot?Math.round(dn/tot*100):0;
+      // Sauvegarder dans Firebase sous la clé de l'ancienne semaine
+      set(ref(db,"planning/weeks/"+oldWn), oldData).catch(()=>{});
+      // Ajouter à l'historique
+      const snap2={wn:oldWn,label:oldWn,date:new Date().toLocaleDateString('fr-FR'),t:tot,d:dn,pct,days};
+      if(!window.HIST)window.HIST=[];
+      const ex=window.HIST.findIndex(h=>h.wn===oldWn);
+      if(ex>=0)window.HIST[ex]=snap2;else window.HIST.unshift(snap2);
+      window.fbSaveHist&&window.fbSaveHist();
+      // Démarrer la nouvelle semaine avec cases vides + tâches copiées
+      const newST={
+        tasks:JSON.parse(JSON.stringify(oldData.tasks)),
+        done:{},
+        free:{},
+        operateurs:JSON.parse(JSON.stringify(oldData.operateurs||{})),
+        savedWn:curKey
+      };
+      window.ST_MAIN=newST;
+      window.ST=newST;
+      set(SREF, JSON.parse(JSON.stringify(newST)));
+    } else {
+      // Même semaine : mise à jour normale
+      v.savedWn=v.savedWn||curKey;
+      window.ST_MAIN=v;
+      if(!window.browsingWn||window.browsingWn===curKey){
+        window.ST=v;
+        if(!window.ST.done)window.ST.done={};
+        if(!window.ST.free)window.ST.free={};
+        if(!window.ST.operateurs)window.ST.operateurs={};
+      }
     }
   } else {
+    // Rien dans Firebase : créer structure par défaut
     const base=JSON.parse(JSON.stringify(window._DEF_TASKS||{}));
-    window.ST_MAIN={tasks:base,done:{},free:{},operateurs:{}};
-    window.ST=window.ST_MAIN;
-    set(SREF, JSON.parse(JSON.stringify(window.ST)));
+    const newST={tasks:base,done:{},free:{},operateurs:{},savedWn:curKey};
+    window.ST_MAIN=newST;
+    window.ST=newST;
+    set(SREF, JSON.parse(JSON.stringify(newST)));
   }
   showPlanning();
   syncBadge("ok");
@@ -518,6 +569,7 @@ const DEF={
     ]},
   ]
 };
+window._DEF_TASKS = DEF;
 window._DEF_TASKS = DEF;
 
 // Init état local (Firebase remplace ensuite)
