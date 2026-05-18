@@ -461,17 +461,32 @@ onValue(SREF, snap=>{
       const ex=window.HIST.findIndex(h=>h.wn===oldWn);
       if(ex>=0)window.HIST[ex]=snap2;else window.HIST.unshift(snap2);
       window.fbSaveHist&&window.fbSaveHist();
-      // Démarrer la nouvelle semaine avec cases vides + tâches copiées
-      const newST={
-        tasks:JSON.parse(JSON.stringify(oldData.tasks)),
-        done:{},
-        free:{},
-        operateurs:JSON.parse(JSON.stringify(oldData.operateurs||{})),
-        savedWn:curKey
-      };
-      window.ST_MAIN=newST;
-      window.ST=newST;
-      set(SREF, JSON.parse(JSON.stringify(newST)));
+      // Vérifier si des données ont été pré-saisies pour cette semaine (S+1 cochées à l'avance)
+      import("https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js").then(({get})=>{
+        get(ref(db,"planning/future/"+curKey)).then(futureSnap=>{
+          const futureData=futureSnap.val();
+          let newST;
+          if(futureData && futureData.tasks){
+            // Récupérer les données pré-saisies — cases déjà cochées conservées !
+            newST={...futureData, savedWn:curKey};
+          } else {
+            // Semaine vierge — structure copiée, opérateurs réinitialisés, cases vides
+            newST={
+              tasks:JSON.parse(JSON.stringify(oldData.tasks)),
+              done:{},free:{},operateurs:{},savedWn:curKey
+            };
+          }
+          window.ST_MAIN=newST;window.ST=newST;
+          set(SREF, JSON.parse(JSON.stringify(newST)));
+          showPlanning();syncBadge("ok");
+        }).catch(()=>{
+          const newST={tasks:JSON.parse(JSON.stringify(oldData.tasks)),done:{},free:{},operateurs:{},savedWn:curKey};
+          window.ST_MAIN=newST;window.ST=newST;
+          set(SREF, JSON.parse(JSON.stringify(newST)));
+          showPlanning();syncBadge("ok");
+        });
+      });
+      return;
     } else {
       // Même semaine : mise à jour normale
       v.savedWn=v.savedWn||curKey;
