@@ -265,9 +265,58 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 .cal-day-num.today-num{background:#1a1a18;color:#fff;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center}
 .cal-absent-dot{font-size:13px;line-height:1}
 .cal-dispo{color:#10B981;font-size:14px;font-weight:700}
+/* ÉCRAN MOT DE PASSE */
+.lock-screen{position:fixed;inset:0;background:#F7F6F3;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
+.lock-box{background:#fff;border:0.5px solid rgba(0,0,0,0.12);border-radius:16px;padding:36px 32px;width:100%;max-width:360px;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,0.08)}
+.lock-icon{font-size:40px;margin-bottom:16px}
+.lock-title{font-size:20px;font-weight:500;color:#1a1a18;margin-bottom:6px}
+.lock-sub{font-size:14px;color:#888780;margin-bottom:24px}
+.lock-input{width:100%;font-size:16px;font-family:'DM Sans',sans-serif;border:1.5px solid rgba(0,0,0,0.15);border-radius:10px;padding:11px 14px;outline:none;text-align:center;margin-bottom:14px;background:#F7F6F3;color:#1a1a18}
+.lock-input:focus{border-color:#1D9E75;background:#fff}
+.lock-btn{width:100%;font-size:15px;font-family:'DM Sans',sans-serif;padding:12px;border-radius:10px;border:none;background:#1D9E75;color:#fff;font-weight:500;cursor:pointer;transition:background .15s}
+.lock-btn:hover{background:#157A5A}
+.lock-error{font-size:13px;color:#A32D2D;margin-top:10px;min-height:18px}
 </style>
 </head>
 <body>
+
+<!-- ÉCRAN DE CONNEXION -->
+<div class="lock-screen" id="lock-screen">
+  <div class="lock-box">
+    <div class="lock-icon">🗓️</div>
+    <div class="lock-title">Planning Hebdo</div>
+    <div class="lock-sub">Entrez le mot de passe pour accéder au planning</div>
+    <input class="lock-input" type="password" id="lock-input" placeholder="••••••••••••"
+      onkeydown="if(event.key==='Enter')checkPassword()">
+    <button class="lock-btn" onclick="checkPassword()">Accéder au planning</button>
+    <div class="lock-error" id="lock-error"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const PWD = "agenda";
+  const KEY = "planning_auth";
+  function checkPassword(){
+    const val = document.getElementById("lock-input").value;
+    if(val === PWD){
+      localStorage.setItem(KEY, "1");
+      document.getElementById("lock-screen").style.display = "none";
+    } else {
+      const err = document.getElementById("lock-error");
+      err.textContent = "Mot de passe incorrect, réessayez.";
+      document.getElementById("lock-input").value = "";
+      document.getElementById("lock-input").focus();
+      setTimeout(()=>err.textContent="", 3000);
+    }
+  }
+  window.checkPassword = checkPassword;
+  // Vérification au chargement
+  if(localStorage.getItem(KEY)==="1"){
+    document.getElementById("lock-screen").style.display = "none";
+  }
+})();
+</script>
 
 <nav class="nav">
   <button class="nav-tab active" id="tab-planning" onclick="showPage('planning')"><i class="ti ti-layout-columns"></i> Planning</button>
