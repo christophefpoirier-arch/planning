@@ -223,6 +223,10 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 .hebdo-group-envoi .task-row{border-bottom:0.5px solid #E8F0FE;background:transparent}
 .hebdo-group-envoi .task-row:last-child{border-bottom:none}
 .hebdo-group-envoi .task-row:hover{background:#EBF3FF}
+.hebdo-group-vert{border:1px solid #CFEBD9;border-radius:var(--rs);margin:4px 0;overflow:hidden;background:#F4FBF6}
+.hebdo-group-vert .task-row{border-bottom:0.5px solid #E1F3E7;background:transparent}
+.hebdo-group-vert .task-row:last-child{border-bottom:none}
+.hebdo-group-vert .task-row:hover{background:#E8F6ED}
 /* ÉQUIPE */
 .equipe-wrap{padding:20px}
 .equipe-person{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);margin-bottom:12px;overflow:hidden}
@@ -390,7 +394,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 <!-- SDK Firebase -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { getDatabase, ref, onValue, set, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const FC = {
   apiKey:"AIzaSyC3bD-n_UktaZmjRyMn-4AP1UBTH-bR3dQ",
@@ -431,16 +435,14 @@ function syncBadge(s){
 
 window.fbSave = function(){
   syncBadge("sync");
-  window.ST.savedWn = window.browsingWn||window.currentWn;
-  try{localStorage.setItem("planning_v5",JSON.stringify(window.ST));}catch(e){}
-  const curWn=window.browsingWn||window.currentWn;
-  if(curWn===window.currentWn){
-    set(SREF, JSON.parse(JSON.stringify(window.ST)))
-      .then(()=>syncBadge("ok")).catch(()=>syncBadge("err"));
-  } else {
-    set(FWREF(curWn), JSON.parse(JSON.stringify(window.ST)))
-      .then(()=>syncBadge("ok")).catch(()=>syncBadge("err"));
-  }
+  // La semaine à laquelle appartient réellement l'état affiché (jamais celle simplement « visée » par la navigation)
+  const curWn=window.stWn||window.currentWn;
+  window.ST.savedWn=curWn;
+  const isMain=(curWn===window.currentWn);
+  if(isMain){try{localStorage.setItem("planning_v5",JSON.stringify(window.ST));}catch(e){}}
+  const path=isMain?"planning/state":((window.browsingSrc==="weeks"?"planning/weeks/":"planning/future/")+curWn);
+  set(ref(db,path), JSON.parse(JSON.stringify(window.ST)))
+    .then(()=>syncBadge("ok")).catch(()=>syncBadge("err"));
 };
 window.fbSaveHist = function(){
   try{localStorage.setItem("planning_hist_v5",JSON.stringify(window.HIST));}catch(e){}
@@ -450,23 +452,23 @@ window.fbSaveNote = function(wkey, note){
   set(ref(db,"planning/notes/"+wkey), note).catch(()=>{});
   try{const n=JSON.parse(localStorage.getItem("planning_notes")||"{}");n[wkey]=note;localStorage.setItem("planning_notes",JSON.stringify(n));}catch(e){}
 };
-window.fbLoadWeek = function(wkey, cb){
-  const isCurrentWeek = (wkey===window.currentWn);
-  if(isCurrentWeek){cb(window.ST_MAIN);}
-  else{
-    const r=ref(db,"planning/future/"+wkey);
-    import("https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js").then(({get})=>{
-      get(r).then(snap=>{
-        const v=snap.val();
-        if(v&&v.tasks){cb(v);}
-        else{
-          // Semaine vide : créer structure par défaut
-          const base=JSON.parse(JSON.stringify(window._DEF_TASKS));
-          cb({tasks:base,done:{},free:{},operateurs:{},weekNote:""});
-        }
-      }).catch(()=>cb(null));
-    });
-  }
+// Charge une semaine : chaque semaine a son propre stockage (state / future / weeks)
+window.fbLoadWeek = function(wkey, cb, past){
+  if(wkey===window.currentWn){cb(window.ST_MAIN,"main");return;}
+  const paths=past?["weeks","future"]:["future"];
+  const essai=i=>{
+    if(i>=paths.length){
+      // Semaine encore vierge : même structure de tâches que la semaine en cours, cases vides
+      const base=JSON.parse(JSON.stringify((window.ST_MAIN&&window.ST_MAIN.tasks)||window._DEF_TASKS));
+      cb({tasks:base,done:{},free:{},operateurs:{},savedWn:wkey,mig:window.ST_MAIN?window.ST_MAIN.mig:undefined},"future");
+      return;
+    }
+    get(ref(db,"planning/"+paths[i]+"/"+wkey)).then(snap=>{
+      const v=snap.val();
+      if(v&&v.tasks){cb(v,paths[i]);}else{essai(i+1);}
+    }).catch(()=>cb(null));
+  };
+  essai(0);
 };
 window.fbLoadNote = function(wkey, cb){
   import("https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js").then(({get})=>{
@@ -479,21 +481,23 @@ onValue(SREF, snap=>{
   const curKey=window.currentWn;
 
   if(v && v.tasks){
+    const migre=window.normalizeState(v);
     // Détection changement de semaine : si les données sauvegardées appartiennent à une ancienne semaine
     const savedKey=v.savedWn||"";
     if(savedKey && savedKey!==curKey){
       // Archiver automatiquement l'ancienne semaine
       const oldData=v;
       const oldWn=savedKey;
-      // Calculer stats pour l'archive
       let tot=0,dn=0;
       const days={};
       const DAYS_LIST=["lundi","mardi","mercredi","jeudi","vendredi"];
       DAYS_LIST.forEach(day=>{
         if(!oldData.tasks[day])return;
+        const dateStr=window.dayDateOfKey(oldWn,day);
         const tasks=[];
         let dt=0,dd=0;
         oldData.tasks[day].forEach(sec=>sec.tasks.forEach(tk=>{
+          if(!window.taskActiveOnDate(tk,dateStr))return;   // clients pas encore démarrés : ignorés
           if(tk.m){[1,2,3].forEach(j=>{dt++;if(oldData.done[tk.id+"_j"+j])dd++;});}
           else{dt++;if(oldData.done[tk.id])dd++;}
           tasks.push({n:tk.n,done:tk.m?[1,2,3].every(j=>oldData.done[tk.id+"_j"+j]):!!oldData.done[tk.id]});
@@ -502,38 +506,37 @@ onValue(SREF, snap=>{
         tot+=dt;dn+=dd;
       });
       const pct=tot?Math.round(dn/tot*100):0;
-      // Sauvegarder dans Firebase sous la clé de l'ancienne semaine
       set(ref(db,"planning/weeks/"+oldWn), oldData).catch(()=>{});
-      // Ajouter à l'historique
-      const snap2={wn:oldWn,label:oldWn,date:new Date().toLocaleDateString('fr-FR'),t:tot,d:dn,pct,days};
-      if(!window.HIST)window.HIST=[];
-      const ex=window.HIST.findIndex(h=>h.wn===oldWn);
-      if(ex>=0)window.HIST[ex]=snap2;else window.HIST.unshift(snap2);
-      window.fbSaveHist&&window.fbSaveHist();
+      const pk=window.parseWeekKey(oldWn);
+      const snap2={wn:pk.n,year:pk.y,label:window.weekLabelOfKey(oldWn),date:new Date().toLocaleDateString('fr-FR'),t:tot,d:dn,pct,days};
+      // On relit d'abord l'historique en ligne pour ne jamais l'écraser (appareil neuf / données effacées)
+      get(HREF).then(hs=>{const r=hs.val();if(Array.isArray(r))window.HIST=window.fixHist(r);}).catch(()=>{}).then(()=>{
+        if(!window.HIST)window.HIST=[];
+        const ex=window.HIST.findIndex(h=>(h.wn===pk.n&&h.year===pk.y)||h.wn===oldWn);
+        if(ex>=0)window.HIST[ex]=snap2;else window.HIST.unshift(snap2);
+        window.fbSaveHist&&window.fbSaveHist();
+      });
       // Vérifier si des données ont été pré-saisies pour cette semaine (S+1 cochées à l'avance)
-      import("https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js").then(({get})=>{
-        get(ref(db,"planning/future/"+curKey)).then(futureSnap=>{
-          const futureData=futureSnap.val();
-          let newST;
-          if(futureData && futureData.tasks){
-            // Récupérer les données pré-saisies — cases déjà cochées conservées !
-            newST={...futureData, savedWn:curKey};
-          } else {
-            // Semaine vierge — structure copiée, opérateurs réinitialisés, cases vides
-            newST={
-              tasks:JSON.parse(JSON.stringify(oldData.tasks)),
-              done:{},free:{},operateurs:{},savedWn:curKey
-            };
-          }
-          window.ST_MAIN=newST;window.ST=newST;
-          set(SREF, JSON.parse(JSON.stringify(newST)));
-          showPlanning();syncBadge("ok");
-        }).catch(()=>{
-          const newST={tasks:JSON.parse(JSON.stringify(oldData.tasks)),done:{},free:{},operateurs:{},savedWn:curKey};
-          window.ST_MAIN=newST;window.ST=newST;
-          set(SREF, JSON.parse(JSON.stringify(newST)));
-          showPlanning();syncBadge("ok");
-        });
+      get(ref(db,"planning/future/"+curKey)).then(futureSnap=>{
+        const futureData=futureSnap.val();
+        let newST;
+        if(futureData && futureData.tasks){
+          // Récupérer les données pré-saisies — cases déjà cochées conservées !
+          newST={...futureData, savedWn:curKey};
+        } else {
+          // Semaine vierge — structure copiée, opérateurs réinitialisés, cases vides
+          newST={tasks:JSON.parse(JSON.stringify(oldData.tasks)),done:{},free:{},operateurs:{},savedWn:curKey,mig:oldData.mig};
+        }
+        window.normalizeState(newST);
+        window.ST_MAIN=newST;window.ST=newST;window.stWn=curKey;
+        set(SREF, JSON.parse(JSON.stringify(newST)));
+        showPlanning();syncBadge("ok");
+      }).catch(()=>{
+        const newST={tasks:JSON.parse(JSON.stringify(oldData.tasks)),done:{},free:{},operateurs:{},savedWn:curKey,mig:oldData.mig};
+        window.normalizeState(newST);
+        window.ST_MAIN=newST;window.ST=newST;window.stWn=curKey;
+        set(SREF, JSON.parse(JSON.stringify(newST)));
+        showPlanning();syncBadge("ok");
       });
       return;
     } else {
@@ -541,18 +544,18 @@ onValue(SREF, snap=>{
       v.savedWn=v.savedWn||curKey;
       window.ST_MAIN=v;
       if(!window.browsingWn||window.browsingWn===curKey){
-        window.ST=v;
-        if(!window.ST.done)window.ST.done={};
-        if(!window.ST.free)window.ST.free={};
-        if(!window.ST.operateurs)window.ST.operateurs={};
+        window.ST=v;window.stWn=curKey;
       }
+      // Nouveaux clients ajoutés à la structure : on les enregistre sans toucher aux coches
+      if(migre){set(SREF, JSON.parse(JSON.stringify(v)));}
     }
   } else {
     // Rien dans Firebase : créer structure par défaut
     const base=JSON.parse(JSON.stringify(window._DEF_TASKS||{}));
     const newST={tasks:base,done:{},free:{},operateurs:{},savedWn:curKey};
+    window.normalizeState(newST);
     window.ST_MAIN=newST;
-    window.ST=newST;
+    window.ST=newST;window.stWn=curKey;
     set(SREF, JSON.parse(JSON.stringify(newST)));
   }
   showPlanning();
@@ -561,7 +564,7 @@ onValue(SREF, snap=>{
 
 onValue(HREF, snap=>{
   const v=snap.val();
-  if(v && Array.isArray(v)) window.HIST=v;
+  if(v && Array.isArray(v)) window.HIST=window.fixHist?window.fixHist(v):v;
 });
 </script>
 
@@ -578,12 +581,18 @@ const SM={
 const OPERATEURS=["chris","camille","thierry"];
 const OP_LABEL={chris:"Chris",camille:"Camille",thierry:"Thierry"};
 
+// Nouveaux clients : démarrent le 28 décembre 2026 (invisibles et non comptés avant)
+const START_NEW="2026-12-28";
+const NEW_DAILY=["Sud-Ouest","L'Éclair des Pyrénées","Dordogne","TVPI","TV7","La Dépêche du Midi","Le Petit Bleu","Nouvelle République des Pyrénées"];
+const nd=(p,m)=>NEW_DAILY.map((n,i)=>({id:p+(i+1),n,b:"a",...(m?{m:1}:{}),debut:START_NEW}));
+
 const DEF={
   lundi:[
     {sec:"meteo",tasks:[
       {id:"l1",n:"Libération",b:"a"},{id:"l2",n:"Paris-Normandie",b:"a"},{id:"l3",n:"NRCO",b:"a"},
       {id:"l4",n:"Nord-Littoral",b:"a"},{id:"l5",n:"Quotidien de la Réunion",b:"a"},{id:"l6",n:"Corse Matin",b:"a"},
       {id:"l7",n:"Indépendant",b:"a"},{id:"l8",n:"Midi-Libre",b:"a"},{id:"l9",n:"La Provence",b:"a"},
+      ...nd("nl"),
     ]},
     {sec:"couverture",tasks:[{id:"l10",n:"France Guyane",b:"a",dest:"Romance"}]},
   ],
@@ -596,6 +605,10 @@ const DEF={
       {id:"ma13",n:"Courrier Mayenne",b:"h",grp:"envoi",heure:"12h"},{id:"ma14",n:"Haut d'Anjou",b:"h",grp:"envoi",heure:"12h"},
       {id:"ma15",n:"Echo Ancenis",b:"h",grp:"envoi",heure:"12h"},{id:"ma16",n:"La Renaissance",b:"h",grp:"envoi",heure:"12h"},
       {id:"ma17",n:"La Manche Libre",b:"h",grp:"envoi",heure:"12h"},{id:"ma18",n:"L'Echo du Berry",b:"h",grp:"envoi",heure:"12h"},
+      ...nd("nma"),
+      {id:"nh1",n:"Haute Gironde",b:"h",grp:"vert",heure:"12h",debut:START_NEW},
+      {id:"nh2",n:"La Dépêche du Bassin",b:"h",grp:"vert",heure:"12h",debut:START_NEW},
+      {id:"nh3",n:"Résistant",b:"h",grp:"vert",heure:"12h",debut:START_NEW},
     ]},
   ],
   mercredi:[
@@ -605,6 +618,7 @@ const DEF={
       {id:"me7",n:"Indépendant",b:"a"},{id:"me8",n:"Midi-Libre",b:"a"},{id:"me9",n:"La Provence",b:"a"},
       {id:"me10",n:"Phare de Ré",b:"h",heure:"10h"},{id:"me11",n:"Millau",b:"h"},{id:"me12",n:"Le Littoral",b:"h",heure:"10h"},
       {id:"me13",n:"Haute Saintonge",b:"h"},{id:"me14",n:"Le Courrier Cauchois",b:"h",heure:"12h",grp:"envoi"},
+      ...nd("nme"),
     ]},
     {sec:"couverture",tasks:[{id:"me15",n:"Manche Libre",b:"a",dest:"Romance"}]},
   ],
@@ -613,6 +627,8 @@ const DEF={
       {id:"j1",n:"Libération",b:"a"},{id:"j2",n:"Paris-Normandie",b:"a"},{id:"j3",n:"NRCO",b:"a"},
       {id:"j4",n:"Nord-Littoral",b:"a"},{id:"j5",n:"Quotidien de la Réunion",b:"a"},{id:"j6",n:"Corse Matin",b:"a"},
       {id:"j7",n:"Indépendant",b:"a"},{id:"j8",n:"Midi-Libre",b:"a"},{id:"j9",n:"La Provence",b:"a"},
+      {id:"j10",n:"Week'N",b:"h"},
+      ...nd("nj"),
     ]},
     {sec:"pasapas",tasks:[{id:"j11",n:"Illustration",b:"a",dest:"Charlotte"}]},
     {sec:"couverture",tasks:[{id:"j12",n:"Liberté",b:"a",dest:"Rémi"}]},
@@ -622,10 +638,87 @@ const DEF={
       {id:"v1",n:"Libération",b:"a",m:1},{id:"v2",n:"Paris-Normandie",b:"a",m:1},{id:"v3",n:"NRCO",b:"a",m:1},
       {id:"v4",n:"Nord-Littoral",b:"a",m:1},{id:"v5",n:"Quotidien de la Réunion",b:"a",m:1},{id:"v6",n:"Corse Matin",b:"a",m:1},
       {id:"v7",n:"Indépendant",b:"a",m:1},{id:"v8",n:"Midi-Libre",b:"a",m:1},{id:"v9",n:"La Provence",b:"a",m:1},
+      ...nd("nv",true),
     ]},
   ]
 };
 window._DEF_TASKS = DEF;
+
+/* ---- Semaines (norme ISO, calculées depuis le lundi : clés identiques à celles déjà enregistrées en 2026) ---- */
+function mondayOf(offset){
+  const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+(offset||0)*7);
+  const w=d.getDay();d.setDate(d.getDate()-(w===0?6:w-1));return d;
+}
+function wn(offset){
+  const t=mondayOf(offset);t.setDate(t.getDate()+3);          // le jeudi décide de l'année ISO
+  const y=t.getFullYear(),j1=new Date(y,0,1,12);
+  return{n:1+Math.floor(Math.round((t-j1)/86400000)/7),y};
+}
+function wnKey(n,y){return y+"-S"+String(n).padStart(2,"0");}
+function weekKeyOf(offset){const w=wn(offset);return wnKey(w.n,w.y);}
+function parseWeekKey(key){const m=/^(\d{4})-S(\d+)$/.exec(key||"");return m?{y:+m[1],n:+m[2]}:{y:0,n:0};}
+window.parseWeekKey=parseWeekKey;
+function mondayOfKey(key){
+  const{y,n}=parseWeekKey(key);
+  const j4=new Date(y,0,4,12);const m=new Date(j4);
+  m.setDate(4-((j4.getDay()+6)%7));m.setDate(m.getDate()+(n-1)*7);return m;
+}
+function dayDateOfKey(key,day){
+  const d=new Date(mondayOfKey(key));d.setDate(d.getDate()+DAYS.indexOf(day));
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+window.dayDateOfKey=dayDateOfKey;
+function fmtRange(mo,y,n){
+  const fr=new Date(mo);fr.setDate(mo.getDate()+4);
+  const f=x=>x.getDate()+"/"+(x.getMonth()+1);
+  return"S"+n+" ("+y+") · "+f(mo)+" → "+f(fr);
+}
+function wlabelFromOffset(offset){const w=wn(offset);return fmtRange(mondayOf(offset),w.y,w.n);}
+window.weekLabelOfKey=function(key){const p=parseWeekKey(key);return fmtRange(mondayOfKey(key),p.y,p.n);};
+// Historique : anciennes entrées enregistrées avec la clé complète (« 2026-S20 ») remises au bon format
+window.fixHist=function(arr){
+  return arr.map(h=>{
+    if(h&&typeof h.wn==="string"){const p=parseWeekKey(h.wn);if(p.n){return{...h,wn:p.n,year:p.y,label:window.weekLabelOfKey(h.wn)};}}
+    return h;
+  });
+};
+
+/* ---- Clients avec date de début ---- */
+function taskActiveOnDate(tk,dateStr){return !tk.debut||dateStr>=tk.debut;}
+window.taskActiveOnDate=taskActiveOnDate;
+function taskActive(tk,day,off){return taskActiveOnDate(tk,getDayDate(day,off));}
+
+/* ---- Normalisation d'un état (Firebase supprime les tableaux/objets vides) + ajout des nouveaux clients ---- */
+function normalizeState(st){
+  if(!st)return false;
+  let changed=false;
+  if(!st.done)st.done={};
+  if(!st.free)st.free={};
+  if(!st.operateurs)st.operateurs={};
+  if(!st.tasks)st.tasks={};
+  DAYS.forEach(d=>{
+    if(!Array.isArray(st.tasks[d]))st.tasks[d]=[];
+    st.tasks[d].forEach(sec=>{if(!Array.isArray(sec.tasks))sec.tasks=[];});
+  });
+  // Les 3 hebdos du mardi (début 28/12) forment un groupe vert à part
+  DAYS.forEach(d=>st.tasks[d].forEach(sec=>sec.tasks.forEach(t=>{
+    if(/^nh[123]$/.test(t.id)&&t.grp!=="vert"){t.grp="vert";changed=true;}
+  })));
+  if(!st.mig){
+    // Migration 1 : nouveaux clients (début 28/12). Ajoutés une seule fois : si tu en supprimes un, il ne revient pas.
+    DAYS.forEach(d=>{(DEF[d]||[]).forEach(dsec=>{
+      dsec.tasks.filter(t=>t.debut).forEach(t=>{
+        if(st.tasks[d].some(s=>s.tasks.some(x=>x.id===t.id)))return;
+        let sec=st.tasks[d].find(s=>s.sec===dsec.sec);
+        if(!sec){sec={sec:dsec.sec,tasks:[]};st.tasks[d].push(sec);}
+        sec.tasks.push(JSON.parse(JSON.stringify(t)));
+      });
+    });});
+    st.mig=1;changed=true;
+  }
+  return changed;
+}
+window.normalizeState=normalizeState;
 
 // Init état local (Firebase remplace ensuite)
 try{
@@ -634,7 +727,7 @@ try{
 }catch(e){window.ST={tasks:JSON.parse(JSON.stringify(DEF)),done:{},free:{},operateurs:{}};}
 if(!window.ST.done)window.ST.done={};
 if(!window.ST.free)window.ST.free={};
-if(!window.ST.operateurs)window.ST.operateurs={};
+normalizeState(window.ST);
 window.ST_MAIN = window.ST;
 
 try{const h=localStorage.getItem("planning_hist_v5");window.HIST=h?JSON.parse(h):[];}
@@ -649,68 +742,61 @@ if(!window.fbLoadNote)window.fbLoadNote=function(wkey,cb){cb("");};
 let viewMode="semaine", activeDay=DAYS[TODAY>=0?TODAY:0], pendingDel=null;
 
 // Navigation semaines
-function wn(offset){
-  const d=new Date();
-  d.setDate(d.getDate()+(offset||0)*7);
-  const j=new Date(d.getFullYear(),0,1);
-  return{n:Math.ceil(((d-j)/86400000+j.getDay()+1)/7),y:d.getFullYear()};
-}
-function wnKey(n,y){return y+"-S"+String(n).padStart(2,"0");}
-function wlabelFromOffset(offset){
-  const d=new Date();
-  d.setDate(d.getDate()+(offset||0)*7);
-  const dy=d.getDay(),df=d.getDate()-dy+(dy===0?-6:1);
-  const mo=new Date(d);mo.setDate(df);
-  const fr=new Date(mo);fr.setDate(mo.getDate()+4);
-  const f=x=>x.getDate()+"/"+(x.getMonth()+1);
-  const{n,y}=wn(offset);
-  return"S"+n+" ("+y+") · "+f(mo)+" → "+f(fr);
-}
-
 const _wn0=wn(0);
 window.currentWn=wnKey(_wn0.n,_wn0.y);
 window.browsingWn=window.currentWn;
+window.stWn=window.currentWn;   // semaine à laquelle appartient window.ST
 let weekOffset=0;
+let navSeq=0;
+window.navLoading=false;
 
-function navWeek(dir){
-  weekOffset+=dir;
-  const{n,y}=wn(weekOffset);
-  window.browsingWn=wnKey(n,y);
+function refreshNavUi(){
   const isCurrent=(window.browsingWn===window.currentWn);
   document.getElementById("wnav-today-btn").style.display=isCurrent?"none":"inline-flex";
   document.getElementById("wnav-future-badge").style.display=(!isCurrent&&weekOffset>0)?"inline-flex":"none";
   document.getElementById("wnav-label").textContent=wlabelFromOffset(weekOffset);
-  // Charge les notes de la semaine
-  window.fbLoadNote(window.browsingWn, note=>{
-    const el=document.getElementById("wnav-note");
-    if(el)el.value=note||"";
-  });
-  // Charge les tâches de la semaine
-  document.getElementById("planning-loading").style.display="flex";
-  document.getElementById("planning-content").style.display="none";
-  window.fbLoadWeek(window.browsingWn, data=>{
-    if(data){
-      window.ST=data;
-      if(!window.ST.done)window.ST.done={};
-      if(!window.ST.free)window.ST.free={};
-      if(!window.ST.operateurs)window.ST.operateurs={};
-    }
-    showPlanning();
+  const key=window.browsingWn,el=document.getElementById("wnav-note");
+  if(el)el.value="";
+  window.fbLoadNote(key, note=>{
+    const e=document.getElementById("wnav-note");
+    if(e&&window.browsingWn===key)e.value=note||"";
   });
 }
 
+function navWeek(dir){
+  const prevOffset=weekOffset;
+  weekOffset+=dir;
+  const key=weekKeyOf(weekOffset);
+  window.browsingWn=key;
+  refreshNavUi();
+  document.getElementById("planning-loading").style.display="flex";
+  document.getElementById("planning-content").style.display="none";
+  window.navLoading=true;
+  const seq=++navSeq;
+  window.fbLoadWeek(key, (data,src)=>{
+    if(seq!==navSeq)return;          // réponse périmée (clic plus récent) : ignorée
+    window.navLoading=false;
+    if(!data){
+      // Chargement impossible : on reste sur la semaine précédente, sans rien écraser
+      weekOffset=prevOffset;window.browsingWn=window.stWn||window.currentWn;
+      refreshNavUi();
+      alert("Connexion impossible : la semaine n'a pas pu être chargée.");
+      showPlanning();return;
+    }
+    normalizeState(data);
+    window.ST=data;window.stWn=key;window.browsingSrc=src;
+    showPlanning();
+  }, weekOffset<0);
+}
+
 function navToday(){
+  navSeq++;window.navLoading=false;          // annule un chargement en cours
   weekOffset=0;
   window.browsingWn=window.currentWn;
   window.ST=window.ST_MAIN||window.ST;
-  document.getElementById("wnav-today-btn").style.display="none";
-  document.getElementById("wnav-future-badge").style.display="none";
-  document.getElementById("wnav-label").textContent=wlabelFromOffset(0);
-  window.fbLoadNote(window.browsingWn, note=>{
-    const el=document.getElementById("wnav-note");
-    if(el)el.value=note||"";
-  });
-  renderPlanning();
+  window.stWn=window.currentWn;window.browsingSrc="main";
+  refreshNavUi();
+  showPlanning();
 }
 
 function saveWeekNote(){
@@ -722,6 +808,7 @@ function saveWeekNote(){
 function cntDay(day){
   let t=0,d=0;
   window.ST.tasks[day].forEach(sec=>sec.tasks.forEach(tk=>{
+    if(!taskActive(tk,day))return;
     if(tk.m){[1,2,3].forEach(j=>{t++;if(window.ST.done[tk.id+"_j"+j])d++;});}
     else{t++;if(window.ST.done[tk.id])d++;}
   }));
@@ -791,17 +878,19 @@ function archiveAndReset(){
   DAYS.forEach(day=>{
     const tasks=[];
     window.ST.tasks[day].forEach(sec=>sec.tasks.forEach(tk=>{
+      if(!taskActive(tk,day))return;
       if(tk.m){tasks.push({n:tk.n+" J+1/J+2/J+3",done:[1,2,3].every(j=>window.ST.done[tk.id+"_j"+j])});}
       else{tasks.push({n:tk.n,done:!!window.ST.done[tk.id]});}
     }));
     const c=cntDay(day);days[day]={tasks,done:c.d,total:c.t};
   });
-  const now=new Date();
-  const snap={wn:wn(),year:now.getFullYear(),label:wlabel(),date:now.toLocaleDateString('fr-FR'),t,d,pct:t?Math.round(d/t*100):0,days};
+  const key=window.stWn||window.currentWn,pk=parseWeekKey(key);
+  const snap={wn:pk.n,year:pk.y,label:window.weekLabelOfKey(key),date:new Date().toLocaleDateString('fr-FR'),t,d,pct:t?Math.round(d/t*100):0,days};
   const ex=window.HIST.findIndex(h=>h.wn===snap.wn&&h.year===snap.year);
   if(ex>=0)window.HIST[ex]=snap;else window.HIST.unshift(snap);
   window.fbSaveHist();
-  window.ST={tasks:JSON.parse(JSON.stringify(DEF)),done:{},free:{},operateurs:{}};
+  // Nouvelle semaine : on garde la structure (clients), on vide les cases
+  window.ST={tasks:JSON.parse(JSON.stringify(window.ST.tasks)),done:{},free:{},operateurs:{},mig:window.ST.mig,savedWn:key};
   window.fbSave();renderPlanning();
   alert("Semaine "+snap.label+" archivée — "+snap.pct+"% !");
 }
@@ -945,7 +1034,8 @@ function renderGrid(){
     if(sel.length>0){
       opPills=sel.map(o=>`<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:${isToday?'rgba(255,255,255,0.2)':OP_BG[o]};color:#fff;white-space:nowrap;flex-shrink:0">${OP_LABEL[o]}</span>`).join("");
     }
-    const secs=window.ST.tasks[day].map((sec,si)=>{
+    const secs=window.ST.tasks[day].map((sec0,si)=>{
+      const sec={...sec0,tasks:sec0.tasks.filter(tk=>taskActive(tk,day))};   // clients non démarrés masqués
       const isMeteo=sec.sec==="meteo";
       const meta=SM[sec.sec]||{label:sec.sec,icon:"ti-list",cls:"si-meteo"};
       const iconCls=isMeteo&&sel.length===1?"si-"+sel[0]:meta.cls;
@@ -956,14 +1046,18 @@ function renderGrid(){
         rows+=`<div class="sub-label">Quotidien</div>`+sec.tasks.filter(tk=>tk.b==="a"||tk.m).map(tk=>taskRow(tk,day,si)).join("");
         const hebdoNormal=sec.tasks.filter(tk=>tk.b==="h"&&!tk.grp);
         const hebdoEnvoi=sec.tasks.filter(tk=>tk.b==="h"&&tk.grp==="envoi");
-        if(hebdoNormal.length||hebdoEnvoi.length) rows+=`<div class="sub-label">Hebdomadaire</div>`;
+        const hebdoVert=sec.tasks.filter(tk=>tk.b==="h"&&tk.grp==="vert");
+        if(hebdoNormal.length||hebdoEnvoi.length||hebdoVert.length) rows+=`<div class="sub-label">Hebdomadaire</div>`;
         if(hebdoNormal.length) rows+=`<div class="hebdo-group">${hebdoNormal.map(tk=>taskRow(tk,day,si)).join("")}</div>`;
         if(hebdoEnvoi.length) rows+=`<div class="hebdo-group-envoi">${hebdoEnvoi.map(tk=>taskRow(tk,day,si)).join("")}</div>`;
+        if(hebdoVert.length) rows+=`<div class="hebdo-group-vert">${hebdoVert.map(tk=>taskRow(tk,day,si)).join("")}</div>`;
       }else if(hasH){
         const normal=sec.tasks.filter(tk=>!tk.grp);
         const envoi=sec.tasks.filter(tk=>tk.grp==="envoi");
+        const vert=sec.tasks.filter(tk=>tk.grp==="vert");
         if(normal.length) rows+=`<div class="hebdo-group">${normal.map(tk=>taskRow(tk,day,si)).join("")}</div>`;
         if(envoi.length) rows+=`<div class="hebdo-group-envoi">${envoi.map(tk=>taskRow(tk,day,si)).join("")}</div>`;
+        if(vert.length) rows+=`<div class="hebdo-group-vert">${vert.map(tk=>taskRow(tk,day,si)).join("")}</div>`;
       }else{
         rows=sec.tasks.map(tk=>taskRow(tk,day,si)).join("");
       }      // Pas d'étiquette au niveau du titre de section
@@ -1077,14 +1171,15 @@ function renderPlanning(){
   renderStats();renderDayTabs();renderGrid();
 }
 function showPlanning(){
+  if(window.navLoading)return;      // une semaine est en cours de chargement : on n'affiche pas l'ancienne
   document.getElementById("planning-loading").style.display="none";
   document.getElementById("planning-content").style.display="block";
-  // Init nav label
-  document.getElementById("wnav-label").textContent=wlabelFromOffset(0);
-  // Charge la note de la semaine en cours
-  window.fbLoadNote(window.currentWn, note=>{
+  document.getElementById("wnav-label").textContent=wlabelFromOffset(weekOffset);
+  // Charge la note de la semaine affichée
+  const key=window.browsingWn||window.currentWn;
+  window.fbLoadNote(key, note=>{
     const el=document.getElementById("wnav-note");
-    if(el&&!el.value)el.value=note||"";
+    if(el&&!el.value&&window.browsingWn===key)el.value=note||"";
   });
   renderPlanning();
 }
@@ -1238,9 +1333,9 @@ function renderEquipe(){
 }
 
 /* ---- BADGE ABSENT dans opBar ---- */
-function getDayDate(day){
+function getDayDate(day,off){
   const now=new Date();
-  const base=new Date(now);base.setDate(now.getDate()+(weekOffset||0)*7);
+  const base=new Date(now);base.setDate(now.getDate()+((off==null?weekOffset:off)||0)*7);
   const dow=base.getDay();
   const monday=new Date(base);monday.setDate(base.getDate()-dow+(dow===0?-6:1));
   const dayIdx=DAYS.indexOf(day);
@@ -1342,13 +1437,15 @@ window.showPage=function(p){
 };
 const JIDX={lundi:1,mardi:2,mercredi:3,jeudi:4,vendredi:5};
 function nonCoches(day){
-  if(!window.ST||!window.ST.tasks||!window.ST.tasks[day])return[];
+  const S=window.ST_MAIN||window.ST;     // l'alerte de 15h concerne toujours la semaine en cours
+  if(!S||!S.tasks||!S.tasks[day])return[];
   const r=[];
-  window.ST.tasks[day].forEach(sec=>sec.tasks.forEach(t=>{
-    if(t.m){const mq=[1,2,3].filter(j=>!window.ST.done[t.id+"_j"+j]);if(mq.length)r.push(t.n);}
-    else if(!window.ST.done[t.id])r.push(t.n);
+  S.tasks[day].forEach(sec=>sec.tasks.forEach(t=>{
+    if(!taskActive(t,day,0))return;
+    if(t.m){const mq=[1,2,3].filter(j=>!S.done[t.id+"_j"+j]);if(mq.length)r.push(t.n);}
+    else if(!S.done[t.id])r.push(t.n);
   }));
-  if(window.ST.free&&window.ST.free[day])window.ST.free[day].forEach(t=>{if(!window.ST.done[t.id])r.push("⚠ "+t.n);});
+  if(S.free&&S.free[day])S.free[day].forEach(t=>{if(!S.done[t.id])r.push("⚠ "+t.n);});
   return r;
 }
 function banniere(dayName,non){
