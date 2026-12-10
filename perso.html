@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>Planning Perso</title>
+<script>window.PLANNING_MODE="perso";window.PLANNING_SFX=window.PLANNING_MODE==="perso"?"_perso":"";</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.2.0/dist/tabler-icons.min.css">
+<style>
+:root{
+  --green:#1D9E75;--green-l:#E1F5EE;--green-d:#085041;
+  --amber:#BA7517;--amber-l:#FAEEDA;--amber-d:#633806;
+  --blue:#185FA5;--blue-l:#E6F1FB;--blue-d:#0C447C;
+  --red:#A32D2D;--red-l:#FCEBEB;
+  --bg:#F7F6F3;--surface:#FFFFFF;--surface2:#F1EFE8;
+  --border:rgba(0,0,0,0.10);--border-md:rgba(0,0,0,0.18);
+  --text:#1a1a18;--text2:#5F5E5A;--text3:#888780;
+  --r:12px;--rs:8px;--rp:99px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;background:#F7F6F3}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;color-scheme:light}
+.nav{background:var(--surface);border-bottom:0.5px solid var(--border);padding:0 20px;display:flex;align-items:stretch;position:sticky;top:0;z-index:100;flex-wrap:wrap}
+.nav-tab{font-size:15px;font-family:'DM Sans',sans-serif;color:var(--text3);background:none;border:none;border-bottom:2px solid transparent;padding:14px 16px 12px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:color .15s,border-color .15s;white-space:nowrap}
+.nav-tab.active{color:var(--green);border-bottom-color:var(--green);font-weight:500}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:8px;padding:8px 0;flex-wrap:wrap}
+.hbtn{font-size:14px;font-family:'DM Sans',sans-serif;color:var(--text2);background:none;border:0.5px solid var(--border-md);border-radius:var(--rs);padding:6px 12px;cursor:pointer;display:flex;align-items:center;gap:5px;transition:background .12s}
+.hbtn:hover{background:var(--surface2)}
+.hbtn.danger{color:var(--red);border-color:var(--red)}
+.week-pill{font-family:'DM Mono',monospace;font-size:12px;color:var(--text3);background:var(--surface2);border:0.5px solid var(--border);border-radius:var(--rp);padding:3px 10px}
+.sync-badge{font-size:12px;display:flex;align-items:center;gap:4px;padding:3px 10px;border-radius:var(--rp);border:0.5px solid var(--border);font-family:'DM Sans',sans-serif}
+.sync-ok{color:var(--green);border-color:var(--green);background:var(--green-l)}
+.sync-ing{color:var(--amber);border-color:var(--amber);background:var(--amber-l)}
+.sync-err{color:var(--red);border-color:var(--red);background:var(--red-l)}
+.page{display:none}.page.active{display:block}
+.stats-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:14px 20px}
+.stat{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);padding:10px 14px;text-align:center}
+.stat-val{font-size:22px;font-weight:500;color:var(--text)}
+.stat-lbl{font-size:13px;color:var(--text3);margin-top:2px}
+.view-bar{display:flex;align-items:center;gap:8px;padding:12px 20px 0;flex-wrap:wrap}
+.view-toggle{display:flex;background:var(--surface2);border:0.5px solid var(--border);border-radius:var(--rs);overflow:hidden}
+.vtbtn{font-size:14px;font-family:'DM Sans',sans-serif;color:var(--text3);background:none;border:none;padding:6px 12px;cursor:pointer;display:flex;align-items:center;gap:5px;transition:background .12s,color .12s}
+.vtbtn.active{background:var(--surface);color:var(--green);font-weight:500}
+.day-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.dtab{font-size:14px;font-family:'DM Sans',sans-serif;color:var(--text3);background:var(--surface);border:0.5px solid var(--border);border-radius:var(--rp);padding:5px 14px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.dtab.active{background:var(--green);border-color:var(--green);color:#fff;font-weight:500}
+.dtab.today-tab{border-color:var(--green);color:var(--green)}
+.dtab.today-tab.active{color:#fff}
+.week-scroll{overflow-x:auto;padding:12px 20px 20px}
+.week-grid{display:grid;grid-template-columns:repeat(5,minmax(200px,1fr));gap:10px;min-width:1000px}
+.week-grid.single{grid-template-columns:1fr;min-width:0;max-width:640px;margin:0 auto}
+.day-col{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);overflow:hidden}
+.day-head{padding:10px 12px 8px;border-bottom:0.5px solid var(--border);background:var(--surface2);transition:background .25s,border-color .25s}
+.day-head.op-chris{background:linear-gradient(135deg,#DBEAFE,#EFF6FF);border-bottom-color:#93C5FD}
+.day-head.op-camille{background:linear-gradient(135deg,#FCE7F3,#FDF2F8);border-bottom-color:#F9A8D4}
+.day-head.op-thierry{background:linear-gradient(135deg,#D1FAE5,#ECFDF5);border-bottom-color:#6EE7B7}
+.day-name{font-size:16px;font-weight:500;color:var(--text);display:flex;align-items:center;gap:6px}
+.today-dot{width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block}
+.day-prog{display:flex;align-items:center;gap:6px;margin-top:6px}
+.prog-bg{flex:1;height:3px;background:var(--border);border-radius:99px;overflow:hidden}
+.prog-fill{height:3px;background:var(--green);border-radius:99px;transition:width .3s}
+.prog-txt{font-family:'DM Mono',monospace;font-size:11px;color:var(--text3);min-width:28px;text-align:right}
+.day-body{padding:8px}
+.sec-header{display:flex;align-items:center;gap:6px;padding:8px 4px 5px;margin-top:6px;border-top:0.5px solid var(--border)}
+.sec-header:first-child{border-top:none;margin-top:0;padding-top:2px}
+.sec-icon{width:20px;height:20px;border-radius:5px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .25s}
+.sec-icon i{font-size:12px;color:#fff}
+.si-meteo{background:#3B82F6}
+.si-couv{background:#F59E0B}
+.si-horo{background:#8B5CF6}
+.si-pas{background:#EC4899}
+.si-chris{background:linear-gradient(135deg,#1D4ED8,#3B82F6)}
+.si-camille{background:linear-gradient(135deg,#BE185D,#EC4899)}
+.si-thierry{background:linear-gradient(135deg,#065F46,#10B981)}
+.sec-name{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text2)}
+.sub-label{font-size:12px;color:var(--text3);padding:4px 4px 2px;font-style:italic}
+/* OPERATEUR METEO */
+.op-bar{display:flex;align-items:center;flex-wrap:wrap;padding:6px 8px;border-radius:var(--rs);margin-bottom:6px;gap:6px;border:1px solid var(--border);background:var(--surface2);transition:background .25s,border-color .25s;min-width:0;overflow:hidden}
+.op-bar.chris{background:#EFF6FF;border-color:#93C5FD}
+.op-bar.camille{background:#FDF2F8;border-color:#F9A8D4}
+.op-bar.thierry{background:#ECFDF5;border-color:#6EE7B7}
+.op-who{font-size:13px;font-weight:500;color:var(--text3);transition:color .25s}
+.op-who.chris{color:#1D4ED8}
+.op-who.camille{color:#BE185D}
+.op-who.thierry{color:#065F46}
+.op-btns{display:flex;gap:4px}
+.op-btn{font-size:12px;font-family:'DM Sans',sans-serif;padding:4px 10px;border-radius:var(--rp);border:1px solid transparent;cursor:pointer;transition:all .15s;font-weight:500;opacity:.5}
+.op-btn:hover{opacity:.8}
+.op-btn.active{opacity:1;box-shadow:0 1px 4px rgba(0,0,0,0.15)}
+.op-btn.chris{background:#DBEAFE;color:#1D4ED8;border-color:#93C5FD}
+.op-btn.camille{background:#FCE7F3;color:#BE185D;border-color:#F9A8D4}
+.op-btn.thierry{background:#D1FAE5;color:#065F46;border-color:#6EE7B7}
+/* TACHES */
+.task-row{display:flex;align-items:flex-start;gap:7px;padding:7px 6px;border-radius:var(--rs);cursor:pointer;margin-bottom:2px;transition:background .1s;user-select:none;-webkit-tap-highlight-color:transparent}
+.task-row:hover{background:var(--surface2)}
+.task-row.done{opacity:.45}
+.task-row.done .task-lbl{text-decoration:line-through;color:var(--text3)}
+.chk{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--border-md);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;transition:all .15s}
+.chk.on{background:var(--green);border-color:var(--green)}
+.chk i{font-size:11px;color:#fff;opacity:0;transition:opacity .12s}
+.chk.on i{opacity:1}
+.task-meta{flex:1;min-width:0}
+.task-lbl{font-size:16px;color:var(--text);line-height:1.3}
+.del-btn{opacity:0;background:none;border:none;cursor:pointer;color:var(--text3);padding:2px;border-radius:4px;display:flex;align-items:center;transition:opacity .12s,color .12s;flex-shrink:0}
+.task-row:hover .del-btn{opacity:1}
+.del-btn:hover{color:var(--red)}
+@media(pointer:coarse){.del-btn{opacity:1}}
+.badge{font-size:11px;padding:2px 7px;border-radius:99px;flex-shrink:0;margin-top:2px;font-weight:500}
+.b-a{background:var(--green-l);color:var(--green-d)}
+.b-h{background:var(--blue-l);color:var(--blue-d)}
+.multi-row{display:flex;align-items:center;gap:6px;padding:6px 6px;border-radius:var(--rs);margin-bottom:2px;transition:background .1s}
+.multi-row:hover{background:var(--surface2)}
+.multi-lbl{font-size:16px;color:var(--text);flex:1;line-height:1.3}
+.multi-checks{display:flex;gap:5px;flex-shrink:0}
+.jchk-wrap{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.jchk-lbl{font-size:11px;font-family:'DM Mono',monospace;color:var(--text3)}
+.jchk{width:17px;height:17px;border-radius:4px;border:1.5px solid var(--border-md);display:flex;align-items:center;justify-content:center;transition:all .15s}
+.jchk.on{background:var(--green);border-color:var(--green)}
+.jchk i{font-size:10px;color:#fff;opacity:0;transition:opacity .12s}
+.jchk.on i{opacity:1}
+.multi-del{opacity:0;background:none;border:none;cursor:pointer;color:var(--text3);padding:2px;border-radius:4px;display:flex;align-items:center}
+.multi-row:hover .multi-del{opacity:1}
+@media(pointer:coarse){.multi-del{opacity:1}}
+.add-row{display:flex;gap:4px;padding:6px 4px 2px;margin-top:6px;border-top:0.5px solid var(--border);flex-wrap:wrap}
+.add-row input{flex:1;min-width:70px;font-size:15px;font-family:'DM Sans',sans-serif;border:0.5px solid var(--border-md);border-radius:var(--rs);padding:6px 8px;background:var(--surface2);color:var(--text);outline:none}
+.add-row input:focus{border-color:var(--green)}
+.add-row select{font-size:13px;font-family:'DM Sans',sans-serif;border:0.5px solid var(--border-md);border-radius:var(--rs);padding:6px 4px;background:var(--surface2);color:var(--text2);cursor:pointer;outline:none}
+.add-btn{font-size:14px;width:30px;height:30px;border-radius:var(--rs);border:0.5px solid var(--green);background:var(--green-l);color:var(--green-d);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.free-zone{margin-top:10px;border-top:1.5px dashed var(--border-md);padding-top:8px}
+.free-zone-head{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.free-zone-icon{width:20px;height:20px;border-radius:5px;background:#E11D48;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.free-zone-icon i{font-size:12px;color:#fff}
+.free-zone-title{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text2)}
+.free-task-row{display:flex;align-items:flex-start;gap:7px;padding:7px 6px;border-radius:var(--rs);cursor:pointer;margin-bottom:2px;transition:background .1s;user-select:none}
+.free-task-row:hover{background:var(--surface2)}
+.free-task-row.done{opacity:.45}
+.free-task-row.done .free-task-lbl{text-decoration:line-through;color:var(--text3)}
+.free-chk{width:18px;height:18px;border-radius:4px;border:1.5px solid #E11D48;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;transition:all .15s}
+.free-chk.on{background:#E11D48;border-color:#E11D48}
+.free-chk i{font-size:11px;color:#fff;opacity:0;transition:opacity .12s}
+.free-chk.on i{opacity:1}
+.free-task-lbl{font-size:16px;color:var(--text);flex:1;font-weight:500}
+.free-del{opacity:0;background:none;border:none;cursor:pointer;color:var(--text3);padding:2px;border-radius:4px;display:flex;align-items:center}
+.free-task-row:hover .free-del{opacity:1}
+@media(pointer:coarse){.free-del{opacity:1}}
+.free-add-row{display:flex;gap:6px;margin-top:6px}
+.free-add-row input{flex:1;font-size:15px;font-family:'DM Sans',sans-serif;border:1px dashed #E11D48;border-radius:var(--rs);padding:6px 8px;background:transparent;color:var(--text);outline:none}
+.free-add-row input:focus{background:var(--surface2);border-style:solid}
+.free-add-btn{width:30px;height:30px;border-radius:var(--rs);border:0.5px solid #E11D48;background:#FFF1F4;color:#E11D48;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px}
+/* HISTORIQUE */
+.arch-wrap{padding:20px}
+.arch-empty{text-align:center;padding:48px 20px;color:var(--text3);font-size:15px}
+.arch-empty i{font-size:36px;display:block;margin-bottom:12px;opacity:.4}
+.chart-section{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:16px}
+.chart-title{font-size:14px;font-weight:500;color:var(--text)}
+.bar-chart{display:flex;align-items:flex-end;gap:6px;height:110px;padding-bottom:22px;position:relative;border-bottom:0.5px solid var(--border);margin-top:14px}
+.bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;height:100%}
+.bar-outer{flex:1;width:100%;display:flex;align-items:flex-end;position:relative}
+.bar-inner{width:100%;border-radius:4px 4px 0 0;background:var(--green-l);border:0.5px solid var(--green);min-height:2px;position:relative}
+.bar-inner.best{background:var(--green)}
+.bar-val{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:10px;font-family:'DM Mono',monospace;color:var(--text3);white-space:nowrap}
+.bar-lbl{font-size:10px;color:var(--text3);text-align:center;position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);white-space:nowrap;font-family:'DM Mono',monospace}
+.arch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.arch-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);padding:14px 16px;cursor:pointer}
+.arch-card:hover{border-color:var(--border-md)}
+.arch-card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.arch-week{font-size:15px;font-weight:500;color:var(--text)}
+.arch-date{font-family:'DM Mono',monospace;font-size:12px;color:var(--text3)}
+.arch-pct{font-size:24px;font-weight:500;color:var(--green)}
+.arch-pct.mid{color:var(--amber)}.arch-pct.low{color:var(--red)}
+.arch-prog-bg{height:4px;background:var(--surface2);border-radius:99px;overflow:hidden;margin-bottom:10px}
+.arch-prog-fill{height:4px;border-radius:99px;background:var(--green)}
+.arch-prog-fill.mid{background:var(--amber)}.arch-prog-fill.low{background:var(--red)}
+.arch-details{display:flex;gap:12px}
+.arch-det{font-size:13px;color:var(--text3)}
+.arch-det strong{color:var(--text2);font-weight:500}
+.detail-panel{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);padding:16px;margin-top:12px;display:none}
+.detail-panel.open{display:block}
+.detail-back{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--text3);cursor:pointer;margin-bottom:14px}
+.detail-days{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.detail-day{background:var(--surface2);border-radius:var(--rs);padding:10px}
+.detail-day-name{font-size:13px;font-weight:500;color:var(--text);margin-bottom:6px}
+.detail-task{font-size:13px;color:var(--text3);padding:3px 0;display:flex;align-items:center;gap:5px;border-bottom:0.5px solid var(--border)}
+.detail-task:last-child{border-bottom:none}
+.detail-task.dn{color:var(--green-d);text-decoration:line-through;opacity:.6}
+.detail-task.dn i{color:var(--green)}
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:200;align-items:center;justify-content:center;padding:20px}
+.modal-bg.show{display:flex}
+.modal{background:var(--surface);border:0.5px solid var(--border-md);border-radius:var(--r);padding:20px;width:100%;max-width:300px;text-align:center}
+.modal p{font-size:15px;color:var(--text);line-height:1.5;margin-bottom:16px}
+.modal-btns{display:flex;gap:10px;justify-content:center}
+.modal-btns button{font-size:14px;font-family:'DM Sans',sans-serif;padding:8px 18px;border-radius:var(--rs);cursor:pointer}
+.btn-cancel{border:0.5px solid var(--border-md);background:none;color:var(--text2)}
+.btn-confirm{border:0.5px solid var(--red);background:var(--red-l);color:var(--red)}
+.loading{display:flex;align-items:center;justify-content:center;padding:80px 20px;color:var(--text3);font-size:15px;gap:10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* NAVIGATION SEMAINES */
+.week-nav{display:flex;align-items:center;gap:8px;padding:10px 20px 0;flex-wrap:wrap;border-top:0.5px solid var(--border);margin-top:2px}
+.wnav-btn{width:30px;height:30px;border-radius:50%;border:0.5px solid var(--border-md);background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text2);transition:background .12s;flex-shrink:0}
+.wnav-btn:hover{background:var(--surface2)}
+.wnav-btn i{font-size:15px}
+.wnav-label{font-size:13px;font-weight:500;color:var(--text);font-family:'DM Mono',monospace;min-width:160px;text-align:center}
+.wnav-today-btn{font-size:12px;font-family:'DM Sans',sans-serif;padding:4px 12px;border-radius:var(--rp);border:0.5px solid var(--green);background:var(--green-l);color:var(--green-d);cursor:pointer;white-space:nowrap}
+.wnav-future-badge{font-size:11px;padding:3px 10px;border-radius:var(--rp);background:#FEF9C3;color:#713F12;border:0.5px solid #FDE047;font-weight:500}
+.wnav-note{flex:1;min-width:140px;font-size:13px;font-family:'DM Sans',sans-serif;border:0.5px solid var(--border-md);border-radius:var(--rs);padding:5px 10px;background:var(--surface2);color:var(--text);outline:none}
+.wnav-note:focus{border-color:var(--green);background:#fff}
+.wnav-note::placeholder{color:var(--text3)}
+
+.spin{animation:spin 1s linear infinite;display:inline-block}
+/* Étiquettes destinataire et heure */
+.task-dest{font-size:13px;font-weight:600;color:var(--amber);flex-shrink:0;font-style:italic;margin-left:4px}
+.task-heure{font-size:11px;color:var(--text3);flex-shrink:0;font-family:'DM Mono',monospace;font-style:italic;margin-left:3px}
+.task-right{display:flex;align-items:center;gap:3px;flex-shrink:0;min-width:90px;justify-content:flex-end}
+/* Groupe hebdo encadré standard */
+.hebdo-group{border:1px solid var(--border);border-radius:var(--rs);margin:4px 0;overflow:hidden;background:var(--surface)}
+.hebdo-group .task-row{border-bottom:0.5px solid var(--border)}
+.hebdo-group .task-row:last-child{border-bottom:none}
+/* Groupe envoi — fond pastel bleu très clair */
+.hebdo-group-envoi{border:1px solid #DBEAFE;border-radius:var(--rs);margin:4px 0;overflow:hidden;background:#F5F9FF}
+.hebdo-group-envoi .task-row{border-bottom:0.5px solid #E8F0FE;background:transparent}
+.hebdo-group-envoi .task-row:last-child{border-bottom:none}
+.hebdo-group-envoi .task-row:hover{background:#EBF3FF}
+.hebdo-group-vert{border:1px solid #CFEBD9;border-radius:var(--rs);margin:4px 0;overflow:hidden;background:#F4FBF6}
+.hebdo-group-vert .task-row{border-bottom:0.5px solid #E1F3E7;background:transparent}
+.hebdo-group-vert .task-row:last-child{border-bottom:none}
+.hebdo-group-vert .task-row:hover{background:#E8F6ED}
+/* ÉQUIPE */
+.equipe-wrap{padding:20px}
+.equipe-person{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);margin-bottom:12px;overflow:hidden}
+.equipe-person-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:0.5px solid var(--border)}
+.equipe-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;flex-shrink:0}
+.av-chris{background:linear-gradient(135deg,#1D4ED8,#3B82F6)}
+.av-camille{background:linear-gradient(135deg,#BE185D,#EC4899)}
+.av-thierry{background:linear-gradient(135deg,#065F46,#10B981)}
+.equipe-person-name{font-size:16px;font-weight:600;color:var(--text)}
+.conge-list{padding:10px 16px}
+.conge-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:0.5px solid var(--border)}
+.conge-item:last-child{border-bottom:none}
+.conge-dates{font-size:14px;color:var(--text);flex:1;font-family:'DM Mono',monospace}
+.conge-label{font-size:13px;color:var(--text3);flex:1}
+.conge-del{background:none;border:none;cursor:pointer;color:var(--text3);padding:4px;border-radius:6px;display:flex;align-items:center}
+.conge-del:hover{color:var(--red);background:var(--red-l)}
+.conge-add-form{display:flex;gap:8px;padding:10px 16px 14px;flex-wrap:wrap;align-items:flex-end}
+.conge-add-form input[type=date]{font-size:13px;font-family:'DM Sans',sans-serif;border:0.5px solid var(--border-md);border-radius:var(--rs);padding:6px 10px;background:var(--surface2);color:var(--text);outline:none;cursor:pointer}
+.conge-add-form input[type=date]:focus{border-color:var(--green)}
+.conge-add-form input[type=text]{flex:1;min-width:120px;font-size:13px;font-family:'DM Sans',sans-serif;border:0.5px solid var(--border-md);border-radius:var(--rs);padding:6px 10px;background:var(--surface2);color:var(--text);outline:none}
+.conge-add-form input[type=text]:focus{border-color:var(--green)}
+.conge-add-btn{font-size:13px;font-family:'DM Sans',sans-serif;padding:6px 14px;border-radius:var(--rs);border:0.5px solid var(--green);background:var(--green-l);color:var(--green-d);cursor:pointer;white-space:nowrap}
+/* Calendrier 8 semaines × 5 jours */
+.cal-scroll{overflow-x:auto;margin-bottom:20px}
+.cal-table{border-collapse:collapse;min-width:900px;width:100%}
+.cal-table th{background:var(--surface2);font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;padding:6px 4px;text-align:center;border:0.5px solid var(--border)}
+.cal-table .week-head{background:#F0EDE6;font-size:11px;font-weight:700;color:var(--text2);text-align:center;padding:5px 4px;border:0.5px solid var(--border);white-space:nowrap}
+.cal-table td{border:0.5px solid var(--border);padding:0;vertical-align:middle;text-align:center;min-width:36px;height:32px}
+.cal-person-cell{background:var(--surface2);padding:6px 10px;font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;text-align:left}
+.cal-person-cell .mini-av{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;margin-right:5px;vertical-align:middle}
+.cal-day-cell{padding:2px;position:relative}
+.cal-day-cell.today{background:#FFF9E6}
+.cal-day-cell.absent-chris{background:#DBEAFE}
+.cal-day-cell.absent-camille{background:#FCE7F3}
+.cal-day-cell.absent-thierry{background:#D1FAE5}
+.cal-day-cell.absent-start-chris{border-left:3px solid #1D4ED8}
+.cal-day-cell.absent-start-camille{border-left:3px solid #BE185D}
+.cal-day-cell.absent-start-thierry{border-left:3px solid #065F46}
+.cal-day-num{font-size:11px;font-weight:600;color:var(--text2)}
+.cal-day-num.today-num{background:#1a1a18;color:#fff;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center}
+.cal-absent-dot{font-size:13px;line-height:1}
+.cal-dispo{color:#10B981;font-size:14px;font-weight:700}
+/* ÉCRAN MOT DE PASSE */
+.lock-screen{position:fixed;inset:0;background:#F7F6F3;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
+.lock-box{background:#fff;border:0.5px solid rgba(0,0,0,0.12);border-radius:16px;padding:36px 32px;width:100%;max-width:360px;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,0.08)}
+.lock-icon{font-size:40px;margin-bottom:16px}
+.lock-title{font-size:20px;font-weight:500;color:#1a1a18;margin-bottom:6px}
+.lock-sub{font-size:14px;color:#888780;margin-bottom:24px}
+.lock-input{width:100%;font-size:16px;font-family:'DM Sans',sans-serif;border:1.5px solid rgba(0,0,0,0.15);border-radius:10px;padding:11px 14px;outline:none;text-align:center;margin-bottom:14px;background:#F7F6F3;color:#1a1a18}
+.lock-input:focus{border-color:#1D9E75;background:#fff}
+.lock-btn{width:100%;font-size:15px;font-family:'DM Sans',sans-serif;padding:12px;border-radius:10px;border:none;background:#1D9E75;color:#fff;font-weight:500;cursor:pointer;transition:background .15s}
+.lock-btn:hover{background:#157A5A}
+.lock-error{font-size:13px;color:#A32D2D;margin-top:10px;min-height:18px}
+/* Delphine (violet) & Bruno (orange) */
+.si-delphine{background:linear-gradient(135deg,#6D28D9,#8B5CF6)}
+.si-bruno{background:linear-gradient(135deg,#C2410C,#F97316)}
+.op-bar.delphine{background:#F5F3FF;border-color:#C4B5FD}
+.op-bar.bruno{background:#FFF7ED;border-color:#FDBA74}
+.op-who.delphine{color:#6D28D9}
+.op-who.bruno{color:#C2410C}
+.op-btn.delphine{background:#EDE9FE;color:#6D28D9;border-color:#C4B5FD}
+.op-btn.bruno{background:#FFEDD5;color:#C2410C;border-color:#FDBA74}
+.av-delphine{background:linear-gradient(135deg,#6D28D9,#8B5CF6)}
+.av-bruno{background:linear-gradient(135deg,#C2410C,#F97316)}
+.cal-day-cell.absent-delphine{background:#EDE9FE}
+.cal-day-cell.absent-bruno{background:#FFEDD5}
+.cal-day-cell.absent-start-delphine{border-left:3px solid #6D28D9}
+.cal-day-cell.absent-start-bruno{border-left:3px solid #C2410C}
+</style>
+</head>
+<body>
+
+<!-- ÉCRAN DE CONNEXION -->
+<div class="lock-screen" id="lock-screen">
+  <div class="lock-box">
+    <div class="lock-icon">🗓️</div>
+    <div class="lock-title">Planning Perso</div>
+    <div class="lock-sub">Entrez le mot de passe pour accéder au planning</div>
+    <input class="lock-input" type="password" id="lock-input" placeholder="••••••••••••"
+      onkeydown="if(event.key==='Enter')checkPassword()">
+    <button class="lock-btn" onclick="checkPassword()">Accéder au planning</button>
+    <div class="lock-error" id="lock-error"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const PWD = "perso";
+  const KEY = "planning_auth"+window.PLANNING_SFX;
+  function checkPassword(){
+    const val = document.getElementById("lock-input").value;
+    if(val === PWD){
+      localStorage.setItem(KEY, "1");
+      document.getElementById("lock-screen").style.display = "none";
+    } else {
+      const err = document.getElementById("lock-error");
+      err.textContent = "Mot de passe incorrect, réessayez.";
+      document.getElementById("lock-input").value = "";
+      document.getElementById("lock-input").focus();
+      setTimeout(()=>err.textContent="", 3000);
+    }
+  }
+  window.checkPassword = checkPassword;
+  // Vérification au chargement
+  if(localStorage.getItem(KEY)==="1"){
+    document.getElementById("lock-screen").style.display = "none";
+  }
+})();
+</script>
+
+<nav class="nav">
+  <button class="nav-tab active" id="tab-planning" onclick="showPage('planning')"><i class="ti ti-layout-columns"></i> Planning</button>
+  <button class="nav-tab" id="tab-historique" onclick="showPage('historique')"><i class="ti ti-history"></i> Historique</button>
+  <button class="nav-tab" id="tab-equipe" onclick="showPage('equipe')"><i class="ti ti-users"></i> Équipe</button>
+  <div class="nav-right">
+    <span class="week-pill" id="week-pill">—</span>
+    <span class="sync-badge sync-ing" id="sync-status"><i class="ti ti-loader spin"></i> Connexion…</span>
+    <button class="hbtn" onclick="archiveAndReset()"><i class="ti ti-archive"></i> Archiver</button>
+    <button class="hbtn" onclick="testerAlerte&&testerAlerte()" style="color:#E11D48;border-color:#E11D48"><i class="ti ti-bell"></i> Test alerte</button>
+  </div>
+</nav>
+
+<div class="page active" id="page-planning">
+  <div class="stats-bar" id="stats-bar"></div>
+  <div class="view-bar">
+    <div class="view-toggle">
+      <button class="vtbtn active" id="vt-semaine" onclick="setView('semaine')"><i class="ti ti-layout-columns"></i> Semaine</button>
+      <button class="vtbtn" id="vt-jour" onclick="setView('jour')"><i class="ti ti-calendar-event"></i> Jour</button>
+    </div>
+    <div class="day-tabs" id="day-tabs" style="display:none"></div>
+  </div>
+  <div class="week-nav">
+    <button class="wnav-btn" onclick="navWeek(-1)" title="Semaine précédente"><i class="ti ti-chevron-left"></i></button>
+    <span class="wnav-label" id="wnav-label">—</span>
+    <button class="wnav-btn" onclick="navWeek(1)" title="Semaine suivante"><i class="ti ti-chevron-right"></i></button>
+    <button class="wnav-today-btn" id="wnav-today-btn" onclick="navToday()" style="display:none"><i class="ti ti-home" style="font-size:13px;vertical-align:-1px;margin-right:4px"></i>Semaine en cours</button>
+    <span class="wnav-future-badge" id="wnav-future-badge" style="display:none"><i class="ti ti-calendar-plus" style="font-size:12px;vertical-align:-1px;margin-right:3px"></i>Semaine future</span>
+    <input class="wnav-note" id="wnav-note" placeholder="Note / projet pour cette semaine…" onchange="saveWeekNote()" onblur="saveWeekNote()">
+  </div>
+  <div id="planning-loading" class="loading"><i class="ti ti-loader spin"></i> Chargement…</div>
+  <div class="week-scroll" id="planning-content" style="display:none">
+    <div class="week-grid" id="week-grid"></div>
+  </div>
+</div>
+
+<div class="page" id="page-historique">
+  <div class="arch-wrap">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <span style="font-size:17px;font-weight:500">Historique des semaines</span>
+    </div>
+    <div id="chart-area"></div>
+    <div id="arch-list"></div>
+    <div class="detail-panel" id="detail-panel">
+      <div class="detail-back" onclick="closeDetail()"><i class="ti ti-arrow-left" style="font-size:14px"></i> Retour</div>
+      <div id="detail-content"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <p>Supprimer la tâche<br><strong id="modal-name"></strong> ?</p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="hideModal()">Annuler</button>
+      <button class="btn-confirm" onclick="confirmDelete()"><i class="ti ti-trash" style="font-size:13px;vertical-align:-1px;margin-right:3px"></i>Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-equipe">
+  <div class="equipe-wrap">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px">
+      <span style="font-size:17px;font-weight:500">Gestion des congés</span>
+    </div>
+    <div id="equipe-calendar"></div>
+    <div id="equipe-form-area"></div>
+  </div>
+</div>
+
+<!-- SDK Firebase -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, onValue, set, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const ROOT=(window.PLANNING_MODE==="perso")?"planning_perso":"planning";
+const FC = {
+  apiKey:"AIzaSyC3bD-n_UktaZmjRyMn-4AP1UBTH-bR3dQ",
+  authDomain:"planning-31f38.firebaseapp.com",
+  databaseURL:"https://planning-31f38-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId:"planning-31f38",
+  storageBucket:"planning-31f38.firebasestorage.app",
+  messagingSenderId:"172468400234",
+  appId:"1:172468400234:web:0ec4704b0b7d4f49d7da13"
+};
+
+const db = getDatabase(initializeApp(FC));
+const SREF = ref(db,ROOT+"/state");
+const HREF = ref(db,ROOT+"/history");
+const FWREF = (wkey) => ref(db,ROOT+"/future/"+wkey);
+const NREF = ref(db,ROOT+"/notes");
+const CREF = ref(db,ROOT+"/conges");
+
+// Sync congés
+window.CONGES = {};
+onValue(CREF, snap=>{
+  const v=snap.val();
+  if(v) window.CONGES=v;
+  else window.CONGES={};
+});
+window.fbSaveConges = function(){
+  try{localStorage.setItem("planning_conges"+window.PLANNING_SFX,JSON.stringify(window.CONGES));}catch(e){}
+  set(CREF, JSON.parse(JSON.stringify(window.CONGES))).catch(()=>{});
+};
+
+function syncBadge(s){
+  const el=document.getElementById("sync-status");
+  if(!el)return;
+  if(s==="ok"){el.innerHTML='<i class="ti ti-cloud-check"></i> Synchronisé';el.className="sync-badge sync-ok";}
+  else if(s==="sync"){el.innerHTML='<i class="ti ti-cloud-upload"></i> Envoi…';el.className="sync-badge sync-ing";}
+  else{el.innerHTML='<i class="ti ti-cloud-off"></i> Hors ligne';el.className="sync-badge sync-err";}
+}
+
+window.fbSave = function(){
+  syncBadge("sync");
+  // La semaine à laquelle appartient réellement l'état affiché (jamais celle simplement « visée » par la navigation)
+  const curWn=window.stWn||window.currentWn;
+  window.ST.savedWn=curWn;
+  const isMain=(curWn===window.currentWn);
+  if(isMain){try{localStorage.setItem("planning_v5"+window.PLANNING_SFX,JSON.stringify(window.ST));}catch(e){}}
+  const path=isMain?ROOT+"/state":((window.browsingSrc==="weeks"?ROOT+"/weeks/":ROOT+"/future/")+curWn);
+  set(ref(db,path), JSON.parse(JSON.stringify(window.ST)))
+    .then(()=>syncBadge("ok")).catch(()=>syncBadge("err"));
+};
+window.fbSaveHist = function(){
+  try{localStorage.setItem("planning_hist_v5"+window.PLANNING_SFX,JSON.stringify(window.HIST));}catch(e){}
+  set(HREF, JSON.parse(JSON.stringify(window.HIST))).catch(()=>{});
+};
+window.fbSaveNote = function(wkey, note){
+  set(ref(db,ROOT+"/notes/"+wkey), note).catch(()=>{});
+  try{const n=JSON.parse(localStorage.getItem("planning_notes"+window.PLANNING_SFX)||"{}");n[wkey]=note;localStorage.setItem("planning_notes"+window.PLANNING_SFX,JSON.stringify(n));}catch(e){}
+};
+// Charge une semaine : chaque semaine a son propre stockage (state / future / weeks)
+window.fbLoadWeek = function(wkey, cb, past){
+  if(wkey===window.currentWn){cb(window.ST_MAIN,"main");return;}
+  const paths=past?["weeks","future"]:["future"];
+  const essai=i=>{
+    if(i>=paths.length){
+      // Semaine encore vierge : même structure de tâches que la semaine en cours, cases vides
+      const base=JSON.parse(JSON.stringify((window.ST_MAIN&&window.ST_MAIN.tasks)||window._DEF_TASKS));
+      cb({tasks:base,done:{},free:{},operateurs:{},savedWn:wkey,mig:window.ST_MAIN?window.ST_MAIN.mig:undefined},"future");
+      return;
+    }
+    get(ref(db,ROOT+"/"+paths[i]+"/"+wkey)).then(snap=>{
+      const v=snap.val();
+      if(v&&v.tasks){cb(v,paths[i]);}else{essai(i+1);}
+    }).catch(()=>cb(null));
+  };
+  essai(0);
+};
+window.fbLoadNote = function(wkey, cb){
+  import("https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js").then(({get})=>{
+    get(ref(db,ROOT+"/notes/"+wkey)).then(snap=>{cb(snap.val()||"");}).catch(()=>cb(""));
+  });
+};
+
+onValue(SREF, snap=>{
+  const v=snap.val();
+  const curKey=window.currentWn;
+
+  if(v && v.tasks){
+    const migre=window.normalizeState(v);
+    // Détection changement de semaine : si les données sauvegardées appartiennent à une ancienne semaine
+    const savedKey=v.savedWn||"";
+    if(savedKey && savedKey!==curKey){
+      // Archiver automatiquement l'ancienne semaine
+      const oldData=v;
+      const oldWn=savedKey;
+      let tot=0,dn=0;
+      const days={};
+      const DAYS_LIST=["lundi","mardi","mercredi","jeudi","vendredi"];
+      DAYS_LIST.forEach(day=>{
+        if(!oldData.tasks[day])return;
+        const dateStr=window.dayDateOfKey(oldWn,day);
+        const tasks=[];
+        let dt=0,dd=0;
+        oldData.tasks[day].forEach(sec=>window.secShown(sec.sec)&&sec.tasks.forEach(tk=>{
+          if(!window.taskActiveOnDate(tk,dateStr))return;   // clients pas encore démarrés : ignorés
+          if(tk.m){window.jList(tk).forEach(j=>{dt++;if(oldData.done[tk.id+"_j"+j])dd++;});}
+          else{dt++;if(oldData.done[tk.id])dd++;}
+          tasks.push({n:tk.n,done:tk.m?window.jList(tk).every(j=>oldData.done[tk.id+"_j"+j]):!!oldData.done[tk.id]});
+        }));
+        days[day]={tasks,done:dd,total:dt};
+        tot+=dt;dn+=dd;
+      });
+      const pct=tot?Math.round(dn/tot*100):0;
+      set(ref(db,ROOT+"/weeks/"+oldWn), oldData).catch(()=>{});
+      const pk=window.parseWeekKey(oldWn);
+      const snap2={wn:pk.n,year:pk.y,label:window.weekLabelOfKey(oldWn),date:new Date().toLocaleDateString('fr-FR'),t:tot,d:dn,pct,days};
+      // On relit d'abord l'historique en ligne pour ne jamais l'écraser (appareil neuf / données effacées)
+      get(HREF).then(hs=>{const r=hs.val();if(Array.isArray(r))window.HIST=window.fixHist(r);}).catch(()=>{}).then(()=>{
+        if(!window.HIST)window.HIST=[];
+        const ex=window.HIST.findIndex(h=>(h.wn===pk.n&&h.year===pk.y)||h.wn===oldWn);
+        if(ex>=0)window.HIST[ex]=snap2;else window.HIST.unshift(snap2);
+        window.fbSaveHist&&window.fbSaveHist();
+      });
+      // Vérifier si des données ont été pré-saisies pour cette semaine (S+1 cochées à l'avance)
+      get(ref(db,ROOT+"/future/"+curKey)).then(futureSnap=>{
+        const futureData=futureSnap.val();
+        let newST;
+        if(futureData && futureData.tasks){
+          // Récupérer les données pré-saisies — cases déjà cochées conservées !
+          newST={...futureData, savedWn:curKey};
+        } else {
+          // Semaine vierge — structure copiée, opérateurs réinitialisés, cases vides
+          newST={tasks:JSON.parse(JSON.stringify(oldData.tasks)),done:{},free:{},operateurs:{},savedWn:curKey,mig:oldData.mig};
+        }
+        window.normalizeState(newST);
+        window.ST_MAIN=newST;window.ST=newST;window.stWn=curKey;
+        set(SREF, JSON.parse(JSON.stringify(newST)));
+        showPlanning();syncBadge("ok");
+      }).catch(()=>{
+        const newST={tasks:JSON.parse(JSON.stringify(oldData.tasks)),done:{},free:{},operateurs:{},savedWn:curKey,mig:oldData.mig};
+        window.normalizeState(newST);
+        window.ST_MAIN=newST;window.ST=newST;window.stWn=curKey;
+        set(SREF, JSON.parse(JSON.stringify(newST)));
+        showPlanning();syncBadge("ok");
+      });
+      return;
+    } else {
+      // Même semaine : mise à jour normale
+      v.savedWn=v.savedWn||curKey;
+      window.ST_MAIN=v;
+      if(!window.browsingWn||window.browsingWn===curKey){
+        window.ST=v;window.stWn=curKey;
+      }
+      // Nouveaux clients ajoutés à la structure : on les enregistre sans toucher aux coches
+      if(migre){set(SREF, JSON.parse(JSON.stringify(v)));}
+    }
+  } else {
+    // Rien dans Firebase : créer structure par défaut
+    const base=JSON.parse(JSON.stringify(window._DEF_TASKS||{}));
+    const newST={tasks:base,done:{},free:{},operateurs:{},savedWn:curKey};
+    window.normalizeState(newST);
+    window.ST_MAIN=newST;
+    window.ST=newST;window.stWn=curKey;
+    set(SREF, JSON.parse(JSON.stringify(newST)));
+  }
+  showPlanning();
+  syncBadge("ok");
+});
+
+onValue(HREF, snap=>{
+  const v=snap.val();
+  if(v && Array.isArray(v)) window.HIST=window.fixHist?window.fixHist(v):v;
+});
+</script>
+
+<script>
+const DAYS=["lundi","mardi","mercredi","jeudi","vendredi"];
+const DLF={lundi:"Lundi",mardi:"Mardi",mercredi:"Mercredi",jeudi:"Jeudi",vendredi:"Vendredi"};
+const TODAY=(()=>{const m={1:0,2:1,3:2,4:3,5:4};return m[new Date().getDay()]??-1})();
+const SM={
+  meteo:{label:"Météo",icon:"ti-cloud",cls:"si-meteo"},
+  couverture:{label:"Couverture",icon:"ti-layout-navbar",cls:"si-couv"},
+  horoscope:{label:"Horoscope",icon:"ti-stars",cls:"si-horo"},
+  pasapas:{label:"Pas à Pas",icon:"ti-pencil",cls:"si-pas"}
+};
+const MODE=window.PLANNING_MODE||"meteo", IS_PERSO=(MODE==="perso");
+// Planning Météo : rubrique Météo seule, 5 personnes. Planning Perso : Couverture + Pas à Pas + tâches importantes, seul.
+const SECS_SHOWN=IS_PERSO?["couverture","pasapas"]:["meteo"];
+const secShown=id=>SECS_SHOWN.includes(id);
+window.secShown=secShown;
+const OPERATEURS=IS_PERSO?[]:["chris","camille","thierry","delphine","bruno"];
+const OP_LABEL={chris:"Chris",camille:"Camille",thierry:"Thierry",delphine:"Delphine",bruno:"Bruno"};
+const OP_LIGHT_G={chris:'#DBEAFE',camille:'#FCE7F3',thierry:'#D1FAE5',delphine:'#EDE9FE',bruno:'#FFEDD5'};
+if(IS_PERSO){const te=document.getElementById("tab-equipe");if(te)te.style.display="none";}
+
+// Nouveaux clients : démarrent le 28 décembre 2026 (invisibles et non comptés avant)
+const START_NEW="2026-12-28";
+const NEW_DAILY=["Sud-Ouest","L'Éclair des Pyrénées","Dordogne","TVPI","TV7","La Dépêche du Midi","Le Petit Bleu","Nouvelle République des Pyrénées"];
+const nd=(p,m)=>NEW_DAILY.map((n,i)=>({id:p+(i+1),n,b:"a",...(m?{m:1}:{}),debut:START_NEW}));
+
+const DEF={
+  lundi:[
+    {sec:"meteo",tasks:[
+      {id:"l1",n:"Libération",b:"a"},{id:"l2",n:"Paris-Normandie",b:"a"},{id:"l3",n:"NRCO",b:"a"},
+      {id:"l4",n:"Nord-Littoral",b:"a"},{id:"l5",n:"Quotidien de la Réunion",b:"a"},{id:"l6",n:"Corse Matin",b:"a"},
+      {id:"l7",n:"Indépendant",b:"a"},{id:"l8",n:"Midi-Libre",b:"a"},{id:"l9",n:"La Provence",b:"a"},
+      ...nd("nl"),
+    ]},
+    {sec:"couverture",tasks:[{id:"l10",n:"France Guyane",b:"a",dest:"Romance"}]},
+  ],
+  mardi:[
+    {sec:"meteo",tasks:[
+      {id:"ma1",n:"Libération",b:"a"},{id:"ma2",n:"Paris-Normandie",b:"a"},{id:"ma3",n:"NRCO",b:"a"},
+      {id:"ma4",n:"Nord-Littoral",b:"a"},{id:"ma5",n:"Quotidien de la Réunion",b:"a"},{id:"ma6",n:"Corse Matin",b:"a"},
+      {id:"ma7",n:"Indépendant",b:"a"},{id:"ma8",n:"Midi-Libre",b:"a"},{id:"ma9",n:"La Provence",b:"a"},
+      {id:"ma10",n:"Journal d'Ici",b:"h"},{id:"ma11",n:"Impartial Drôme",b:"h"},{id:"ma12",n:"Bulletin Espalion",b:"h"},
+      {id:"ma13",n:"Courrier Mayenne",b:"h",grp:"envoi",heure:"12h"},{id:"ma14",n:"Haut d'Anjou",b:"h",grp:"envoi",heure:"12h"},
+      {id:"ma15",n:"Echo Ancenis",b:"h",grp:"envoi",heure:"12h"},{id:"ma16",n:"La Renaissance",b:"h",grp:"envoi",heure:"12h"},
+      {id:"ma17",n:"La Manche Libre",b:"h",grp:"envoi",heure:"12h"},{id:"ma18",n:"L'Echo du Berry",b:"h",grp:"envoi",heure:"12h"},
+      ...nd("nma"),
+      {id:"nh1",n:"Haute Gironde",b:"h",grp:"vert",heure:"12h",debut:START_NEW},
+      {id:"nh2",n:"La Dépêche du Bassin",b:"h",grp:"vert",heure:"12h",debut:START_NEW},
+      {id:"nh3",n:"Résistant",b:"h",grp:"vert",heure:"12h",debut:START_NEW},
+    ]},
+  ],
+  mercredi:[
+    {sec:"meteo",tasks:[
+      {id:"me1",n:"Libération",b:"a"},{id:"me2",n:"Paris-Normandie",b:"a"},{id:"me3",n:"NRCO",b:"a"},
+      {id:"me4",n:"Nord-Littoral",b:"a"},{id:"me5",n:"Quotidien de la Réunion",b:"a"},{id:"me6",n:"Corse Matin",b:"a"},
+      {id:"me7",n:"Indépendant",b:"a"},{id:"me8",n:"Midi-Libre",b:"a"},{id:"me9",n:"La Provence",b:"a"},
+      {id:"me10",n:"Phare de Ré",b:"h",heure:"10h"},{id:"me11",n:"Millau",b:"h"},{id:"me12",n:"Le Littoral",b:"h",heure:"10h"},
+      {id:"me13",n:"Haute Saintonge",b:"h"},{id:"me14",n:"Le Courrier Cauchois",b:"h",heure:"12h",grp:"envoi"},
+      ...nd("nme"),
+    ]},
+    {sec:"couverture",tasks:[{id:"me15",n:"Manche Libre",b:"a",dest:"Romance"}]},
+  ],
+  jeudi:[
+    {sec:"meteo",tasks:[
+      {id:"j1",n:"Libération",b:"a"},{id:"j2",n:"Paris-Normandie",b:"a"},{id:"j3",n:"NRCO",b:"a"},
+      {id:"j4",n:"Nord-Littoral",b:"a"},{id:"j5",n:"Quotidien de la Réunion",b:"a"},{id:"j6",n:"Corse Matin",b:"a"},
+      {id:"j7",n:"Indépendant",b:"a"},{id:"j8",n:"Midi-Libre",b:"a"},{id:"j9",n:"La Provence",b:"a"},
+      {id:"j10",n:"Week'N",b:"h"},
+      ...nd("nj"),
+    ]},
+    {sec:"pasapas",tasks:[{id:"j11",n:"Illustration",b:"a",dest:"Charlotte"}]},
+    {sec:"couverture",tasks:[{id:"j12",n:"Liberté",b:"a",dest:"Rémi"}]},
+  ],
+  vendredi:[
+    {sec:"meteo",tasks:[
+      {id:"v1",n:"Libération",b:"a",m:1,js:[1,3]},{id:"v2",n:"Paris-Normandie",b:"a",m:1,js:[1,3]},{id:"v3",n:"NRCO",b:"a",m:1},
+      {id:"v4",n:"Nord-Littoral",b:"a",m:1},{id:"v5",n:"Quotidien de la Réunion",b:"a",m:1,js:[1,3]},{id:"v6",n:"Corse Matin",b:"a",m:1},
+      {id:"v7",n:"Indépendant",b:"a",m:1},{id:"v8",n:"Midi-Libre",b:"a",m:1},{id:"v9",n:"La Provence",b:"a",m:1},
+      ...nd("nv",true),
+    ]},
+  ]
+};
+window._DEF_TASKS = DEF;
+
+/* ---- Semaines (norme ISO, calculées depuis le lundi : clés identiques à celles déjà enregistrées en 2026) ---- */
+function mondayOf(offset){
+  const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+(offset||0)*7);
+  const w=d.getDay();d.setDate(d.getDate()-(w===0?6:w-1));return d;
+}
+function wn(offset){
+  const t=mondayOf(offset);t.setDate(t.getDate()+3);          // le jeudi décide de l'année ISO
+  const y=t.getFullYear(),j1=new Date(y,0,1,12);
+  return{n:1+Math.floor(Math.round((t-j1)/86400000)/7),y};
+}
+function wnKey(n,y){return y+"-S"+String(n).padStart(2,"0");}
+function weekKeyOf(offset){const w=wn(offset);return wnKey(w.n,w.y);}
+function parseWeekKey(key){const m=/^(\d{4})-S(\d+)$/.exec(key||"");return m?{y:+m[1],n:+m[2]}:{y:0,n:0};}
+window.parseWeekKey=parseWeekKey;
+function mondayOfKey(key){
+  const{y,n}=parseWeekKey(key);
+  const j4=new Date(y,0,4,12);const m=new Date(j4);
+  m.setDate(4-((j4.getDay()+6)%7));m.setDate(m.getDate()+(n-1)*7);return m;
+}
+function dayDateOfKey(key,day){
+  const d=new Date(mondayOfKey(key));d.setDate(d.getDate()+DAYS.indexOf(day));
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+window.dayDateOfKey=dayDateOfKey;
+function fmtRange(mo,y,n){
+  const fr=new Date(mo);fr.setDate(mo.getDate()+4);
+  const f=x=>x.getDate()+"/"+(x.getMonth()+1);
+  return"S"+n+" ("+y+") · "+f(mo)+" → "+f(fr);
+}
+function wlabelFromOffset(offset){const w=wn(offset);return fmtRange(mondayOf(offset),w.y,w.n);}
+window.weekLabelOfKey=function(key){const p=parseWeekKey(key);return fmtRange(mondayOfKey(key),p.y,p.n);};
+// Historique : anciennes entrées enregistrées avec la clé complète (« 2026-S20 ») remises au bon format
+window.fixHist=function(arr){
+  return arr.map(h=>{
+    if(h&&typeof h.wn==="string"){const p=parseWeekKey(h.wn);if(p.n){return{...h,wn:p.n,year:p.y,label:window.weekLabelOfKey(h.wn)};}}
+    return h;
+  });
+};
+
+/* ---- Cases J+ d'une tâche (par défaut J+1, J+2, J+3 ; « js » permet d'en retirer) ---- */
+function jList(tk){return Array.isArray(tk.js)&&tk.js.length?tk.js:[1,2,3];}
+window.jList=jList;
+
+/* ---- Clients avec date de début ---- */
+function taskActiveOnDate(tk,dateStr){return !tk.debut||dateStr>=tk.debut;}
+window.taskActiveOnDate=taskActiveOnDate;
+function taskActive(tk,day,off){return taskActiveOnDate(tk,getDayDate(day,off));}
+
+/* ---- Normalisation d'un état (Firebase supprime les tableaux/objets vides) + ajout des nouveaux clients ---- */
+function normalizeState(st){
+  if(!st)return false;
+  let changed=false;
+  if(!st.done)st.done={};
+  if(!st.free)st.free={};
+  if(!st.operateurs)st.operateurs={};
+  if(!st.tasks)st.tasks={};
+  DAYS.forEach(d=>{
+    if(!Array.isArray(st.tasks[d]))st.tasks[d]=[];
+    st.tasks[d].forEach(sec=>{if(!Array.isArray(sec.tasks))sec.tasks=[];});
+  });
+  // Vendredi : pas de J+2 pour Libération, Paris-Normandie et Quotidien de la Réunion
+  st.tasks.vendredi.forEach(sec=>sec.tasks.forEach(t=>{
+    if(/^v[125]$/.test(t.id)&&!t.js){t.js=[1,3];changed=true;}
+  }));
+  // Les 3 hebdos du mardi (début 28/12) forment un groupe vert à part
+  DAYS.forEach(d=>st.tasks[d].forEach(sec=>sec.tasks.forEach(t=>{
+    if(/^nh[123]$/.test(t.id)&&t.grp!=="vert"){t.grp="vert";changed=true;}
+  })));
+  if(!st.mig){
+    // Migration 1 : nouveaux clients (début 28/12). Ajoutés une seule fois : si tu en supprimes un, il ne revient pas.
+    DAYS.forEach(d=>{(DEF[d]||[]).forEach(dsec=>{
+      dsec.tasks.filter(t=>t.debut).forEach(t=>{
+        if(st.tasks[d].some(s=>s.tasks.some(x=>x.id===t.id)))return;
+        let sec=st.tasks[d].find(s=>s.sec===dsec.sec);
+        if(!sec){sec={sec:dsec.sec,tasks:[]};st.tasks[d].push(sec);}
+        sec.tasks.push(JSON.parse(JSON.stringify(t)));
+      });
+    });});
+    st.mig=1;changed=true;
+  }
+  return changed;
+}
+window.normalizeState=normalizeState;
+
+// Init état local (Firebase remplace ensuite)
+try{
+  const s=localStorage.getItem("planning_v5"+window.PLANNING_SFX);
+  window.ST=s?JSON.parse(s):{tasks:JSON.parse(JSON.stringify(DEF)),done:{},free:{},operateurs:{}};
+}catch(e){window.ST={tasks:JSON.parse(JSON.stringify(DEF)),done:{},free:{},operateurs:{}};}
+if(!window.ST.done)window.ST.done={};
+if(!window.ST.free)window.ST.free={};
+normalizeState(window.ST);
+window.ST_MAIN = window.ST;
+
+try{const h=localStorage.getItem("planning_hist_v5"+window.PLANNING_SFX);window.HIST=h?JSON.parse(h):[];}
+catch(e){window.HIST=[];}
+
+if(!window.fbSave)window.fbSave=function(){try{localStorage.setItem("planning_v5"+window.PLANNING_SFX,JSON.stringify(window.ST));}catch(e){}};
+if(!window.fbSaveHist)window.fbSaveHist=function(){try{localStorage.setItem("planning_hist_v5"+window.PLANNING_SFX,JSON.stringify(window.HIST));}catch(e){}};
+if(!window.fbSaveNote)window.fbSaveNote=function(){};
+if(!window.fbLoadWeek)window.fbLoadWeek=function(wkey,cb){cb(window.ST);};
+if(!window.fbLoadNote)window.fbLoadNote=function(wkey,cb){cb("");};
+
+let viewMode="semaine", activeDay=DAYS[TODAY>=0?TODAY:0], pendingDel=null;
+
+// Navigation semaines
+const _wn0=wn(0);
+window.currentWn=wnKey(_wn0.n,_wn0.y);
+window.browsingWn=window.currentWn;
+window.stWn=window.currentWn;   // semaine à laquelle appartient window.ST
+let weekOffset=0;
+let navSeq=0;
+window.navLoading=false;
+
+function refreshNavUi(){
+  const isCurrent=(window.browsingWn===window.currentWn);
+  document.getElementById("wnav-today-btn").style.display=isCurrent?"none":"inline-flex";
+  document.getElementById("wnav-future-badge").style.display=(!isCurrent&&weekOffset>0)?"inline-flex":"none";
+  document.getElementById("wnav-label").textContent=wlabelFromOffset(weekOffset);
+  const key=window.browsingWn,el=document.getElementById("wnav-note");
+  if(el)el.value="";
+  window.fbLoadNote(key, note=>{
+    const e=document.getElementById("wnav-note");
+    if(e&&window.browsingWn===key)e.value=note||"";
+  });
+}
+
+function navWeek(dir){
+  const prevOffset=weekOffset;
+  weekOffset+=dir;
+  const key=weekKeyOf(weekOffset);
+  window.browsingWn=key;
+  refreshNavUi();
+  document.getElementById("planning-loading").style.display="flex";
+  document.getElementById("planning-content").style.display="none";
+  window.navLoading=true;
+  const seq=++navSeq;
+  window.fbLoadWeek(key, (data,src)=>{
+    if(seq!==navSeq)return;          // réponse périmée (clic plus récent) : ignorée
+    window.navLoading=false;
+    if(!data){
+      // Chargement impossible : on reste sur la semaine précédente, sans rien écraser
+      weekOffset=prevOffset;window.browsingWn=window.stWn||window.currentWn;
+      refreshNavUi();
+      alert("Connexion impossible : la semaine n'a pas pu être chargée.");
+      showPlanning();return;
+    }
+    normalizeState(data);
+    window.ST=data;window.stWn=key;window.browsingSrc=src;
+    showPlanning();
+  }, weekOffset<0);
+}
+
+function navToday(){
+  navSeq++;window.navLoading=false;          // annule un chargement en cours
+  weekOffset=0;
+  window.browsingWn=window.currentWn;
+  window.ST=window.ST_MAIN||window.ST;
+  window.stWn=window.currentWn;window.browsingSrc="main";
+  refreshNavUi();
+  showPlanning();
+}
+
+function saveWeekNote(){
+  const el=document.getElementById("wnav-note");
+  if(!el)return;
+  window.fbSaveNote(window.browsingWn, el.value);
+}
+
+function cntDay(day){
+  let t=0,d=0;
+  window.ST.tasks[day].forEach(sec=>secShown(sec.sec)&&sec.tasks.forEach(tk=>{
+    if(!taskActive(tk,day))return;
+    if(tk.m){jList(tk).forEach(j=>{t++;if(window.ST.done[tk.id+"_j"+j])d++;});}
+    else{t++;if(window.ST.done[tk.id])d++;}
+  }));
+  return{t,d};
+}
+function cntAll(){let t=0,d=0;DAYS.forEach(dy=>{const c=cntDay(dy);t+=c.t;d+=c.d;});return{t,d};}
+
+function toggle(id){window.ST.done[id]=!window.ST.done[id];window.fbSave();renderPlanning();}
+function toggleJ(id,j){const k=id+"_j"+j;window.ST.done[k]=!window.ST.done[k];window.fbSave();renderPlanning();}
+function toggleFree(id){window.ST.done[id]=!window.ST.done[id];window.fbSave();renderPlanning();}
+
+function setOp(day, op){
+  if(!window.ST.operateurs) window.ST.operateurs={};
+  // Multi-sélection max 2 pour tous les jours
+  let sel = window.ST.operateurs[day];
+  sel = Array.isArray(sel) ? sel : (sel ? [sel] : []);
+  if(sel.includes(op)){
+    sel = sel.filter(s=>s!==op);
+  } else {
+    if(sel.length < 2) sel = [...sel, op];
+    else sel = [sel[1], op];
+  }
+  window.ST.operateurs[day] = sel.length ? sel : null;
+  window.fbSave(); renderPlanning();
+}
+
+function delTask(day,si,id,name){
+  pendingDel={day,si,id};
+  document.getElementById("modal-name").textContent='"'+name+'"';
+  document.getElementById("modal").classList.add("show");
+}
+function hideModal(){document.getElementById("modal").classList.remove("show");pendingDel=null;}
+function confirmDelete(){
+  if(!pendingDel)return;
+  const{day,si,id}=pendingDel;
+  window.ST.tasks[day][si].tasks=window.ST.tasks[day][si].tasks.filter(t=>t.id!==id);
+  delete window.ST.done[id];[1,2,3].forEach(j=>delete window.ST.done[id+"_j"+j]);
+  window.fbSave();hideModal();renderPlanning();
+}
+function addTask(day,si){
+  const inp=document.getElementById("inp-"+day+"-"+si);
+  const bsel=document.getElementById("bsel-"+day+"-"+si);
+  const name=inp.value.trim();if(!name)return;
+  window.ST.tasks[day][si].tasks.push({id:"c"+Date.now(),n:name,b:bsel.value,m:day==="vendredi"?1:0});
+  window.fbSave();inp.value="";renderPlanning();
+}
+function addFree(day){
+  const inp=document.getElementById("free-inp-"+day);
+  const name=inp.value.trim();if(!name)return;
+  if(!window.ST.free[day])window.ST.free[day]=[];
+  window.ST.free[day].push({id:"f"+Date.now(),n:name});
+  window.fbSave();inp.value="";renderPlanning();
+}
+function delFree(day,id){
+  window.ST.free[day]=window.ST.free[day].filter(t=>t.id!==id);
+  delete window.ST.done[id];window.fbSave();renderPlanning();
+}
+function resetWeek(){if(!confirm("Remettre toutes les cases à zéro ?"))return;window.ST.done={};window.fbSave();renderPlanning();}
+function clearAll(){
+  if(!confirm("Rétablir le planning par défaut ?"))return;
+  window.ST={tasks:JSON.parse(JSON.stringify(DEF)),done:{},free:{},operateurs:{}};
+  window.fbSave();renderPlanning();
+}
+function archiveAndReset(){
+  if(!confirm("Archiver la semaine en cours et démarrer une nouvelle semaine ?"))return;
+  const{t,d}=cntAll();const days={};
+  DAYS.forEach(day=>{
+    const tasks=[];
+    window.ST.tasks[day].forEach(sec=>secShown(sec.sec)&&sec.tasks.forEach(tk=>{
+      if(!taskActive(tk,day))return;
+      if(tk.m){tasks.push({n:tk.n+" "+jList(tk).map(j=>"J+"+j).join("/"),done:jList(tk).every(j=>window.ST.done[tk.id+"_j"+j])});}
+      else{tasks.push({n:tk.n,done:!!window.ST.done[tk.id]});}
+    }));
+    const c=cntDay(day);days[day]={tasks,done:c.d,total:c.t};
+  });
+  const key=window.stWn||window.currentWn,pk=parseWeekKey(key);
+  const snap={wn:pk.n,year:pk.y,label:window.weekLabelOfKey(key),date:new Date().toLocaleDateString('fr-FR'),t,d,pct:t?Math.round(d/t*100):0,days};
+  const ex=window.HIST.findIndex(h=>h.wn===snap.wn&&h.year===snap.year);
+  if(ex>=0)window.HIST[ex]=snap;else window.HIST.unshift(snap);
+  window.fbSaveHist();
+  // Nouvelle semaine : on garde la structure (clients), on vide les cases
+  window.ST={tasks:JSON.parse(JSON.stringify(window.ST.tasks)),done:{},free:{},operateurs:{},mig:window.ST.mig,savedWn:key};
+  window.fbSave();renderPlanning();
+  alert("Semaine "+snap.label+" archivée — "+snap.pct+"% !");
+}
+
+function setView(v){
+  viewMode=v;
+  document.getElementById("vt-semaine").classList.toggle("active",v==="semaine");
+  document.getElementById("vt-jour").classList.toggle("active",v==="jour");
+  document.getElementById("day-tabs").style.display=v==="jour"?"flex":"none";
+  document.getElementById("week-grid").classList.toggle("single",v==="jour");
+  renderDayTabs();renderGrid();
+}
+function renderDayTabs(){
+  document.getElementById("day-tabs").innerHTML=DAYS.map((d,i)=>
+    `<button class="dtab${d===activeDay?" active":""}${i===TODAY?" today-tab":""}" onclick="selectDay('${d}')">${DLF[d]}</button>`
+  ).join("");
+}
+function selectDay(d){activeDay=d;renderDayTabs();renderGrid();}
+function showPage(p){
+  document.querySelectorAll(".page").forEach(el=>el.classList.remove("active"));
+  document.querySelectorAll(".nav-tab").forEach(el=>el.classList.remove("active"));
+  document.getElementById("page-"+p).classList.add("active");
+  document.getElementById("tab-"+p).classList.add("active");
+  if(p==="historique")renderHistory();
+}
+
+function opBar(day){
+  const op=(window.ST.operateurs&&window.ST.operateurs[day])||null;
+  const sel=Array.isArray(op)?op:(op?[op]:[]);
+  let label="Qui fait la météo ?";
+  if(sel.length===1)label="✦ "+OP_LABEL[sel[0]];
+  if(sel.length===2)label="✦ "+OP_LABEL[sel[0]]+" & "+OP_LABEL[sel[1]];
+  const cls=sel.length===1?sel[0]:"none";
+  const barStyle=sel.length===2
+    ?`background:linear-gradient(135deg,${OP_LIGHT_G[sel[0]]} 50%,${OP_LIGHT_G[sel[1]]} 50%);border-color:var(--border-md)`
+    :"";
+  return`<div class="op-bar ${cls}" style="${barStyle};flex-wrap:wrap;gap:6px">
+    <span class="op-who ${sel.length===1?sel[0]:''}" style="${sel.length===2?'color:var(--text);font-weight:500':''}font-size:12px;flex-shrink:0">${label}</span>
+    <div class="op-btns" style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;flex:1 1 100%;min-width:0">
+      ${OPERATEURS.map(o=>`<button class="op-btn ${o}${sel.includes(o)?" active":""}" style="width:100%;padding:4px 2px;font-size:11px;text-align:center;white-space:nowrap" onclick="event.stopPropagation();setOp('${day}','${o}')">${OP_LABEL[o]}</button>`).join("")}
+    </div>
+  </div>`;
+}
+
+function freeZone(day){
+  const tasks=(window.ST.free&&window.ST.free[day])||[];
+  return`<div class="free-zone">
+    <div class="free-zone-head"><div class="free-zone-icon"><i class="ti ti-alert-triangle"></i></div><span class="free-zone-title">Tâches importantes</span></div>
+    ${tasks.map(t=>`<div class="free-task-row${window.ST.done[t.id]?" done":""}" onclick="toggleFree('${t.id}')">
+      <div class="free-chk${window.ST.done[t.id]?" on":""}"><i class="ti ti-check"></i></div>
+      <span class="free-task-lbl">${t.n}</span>
+      <button class="free-del" onclick="event.stopPropagation();delFree('${day}','${t.id}')"><i class="ti ti-x"></i></button>
+    </div>`).join("")}
+    <div class="free-add-row">
+      <input id="free-inp-${day}" placeholder="Ajouter une tâche importante…" onkeydown="if(event.key==='Enter')addFree('${day}')">
+      <button class="free-add-btn" onclick="addFree('${day}')"><i class="ti ti-plus"></i></button>
+    </div>
+  </div>`;
+}
+
+function taskRow(t,day,si){
+  if(t.m){
+    const all=jList(t).every(j=>window.ST.done[t.id+"_j"+j]);
+    return`<div class="multi-row${all?" done":""}">
+      <span class="multi-lbl" style="${all?"text-decoration:line-through;color:var(--text3)":""}">${t.n}</span>
+      <div class="multi-checks">${[1,2,3].map(j=>!jList(t).includes(j)?`<div class="jchk-wrap" style="visibility:hidden;pointer-events:none"><span class="jchk-lbl">J+${j}</span><div class="jchk"></div></div>`:`<div class="jchk-wrap" onclick="toggleJ('${t.id}',${j})">
+        <span class="jchk-lbl">J+${j}</span>
+        <div class="jchk${window.ST.done[t.id+"_j"+j]?" on":""}"><i class="ti ti-check"></i></div>
+      </div>`).join("")}</div>
+      <button class="multi-del" onclick="event.stopPropagation();delTask('${day}',${si},'${t.id}','${t.n.replace(/'/g,"\\'")}')"><i class="ti ti-x"></i></button>
+    </div>`;
+  }
+  const dn=!!window.ST.done[t.id];
+  const secId=window.ST.tasks[day][si].sec;
+  const hideBadge=(secId==="couverture"||secId==="pasapas");
+  const badgeTxt=t.b==="h"?"Hebdo":"Quotidien";
+  const badgeCls=t.b==="h"?"b-h":"b-a";
+  const destHtml=t.dest?`<span class="task-dest">${t.dest}</span>`:"";
+  // Colonne droite fixe : badge (ou espace) + heure (ou espace)
+  const rightHtml=hideBadge
+    ? (t.heure?`<span class="task-heure">${t.heure}</span>`:"")
+    : `<div style="display:flex;align-items:center;gap:3px;flex-shrink:0">
+        <span class="badge ${badgeCls}">${badgeTxt}</span>
+        ${t.heure?`<span class="task-heure">${t.heure}</span>`:`<span style="display:inline-block;min-width:28px"></span>`}
+      </div>`;
+  return`<div class="task-row${dn?" done":""}" onclick="toggle('${t.id}')" tabindex="0">
+    <div class="chk${dn?" on":""}"><i class="ti ti-check"></i></div>
+    <div style="flex:1;min-width:0;display:flex;align-items:center;gap:4px;flex-wrap:wrap">
+      <span class="task-lbl">${t.n}</span>${destHtml}
+    </div>
+    ${rightHtml}
+    <button class="del-btn" onclick="event.stopPropagation();delTask('${day}',${si},'${t.id}','${t.n.replace(/'/g,"\\'")}')"><i class="ti ti-x"></i></button>
+  </div>`;
+}
+
+function setOp(day,op){
+  if(!window.ST.operateurs)window.ST.operateurs={};
+  let sel=window.ST.operateurs[day];
+  sel=Array.isArray(sel)?sel:(sel?[sel]:[]);
+  if(sel.includes(op)){sel=sel.filter(s=>s!==op);}
+  else{if(sel.length<2)sel=[...sel,op];else sel=[sel[1],op];}
+  window.ST.operateurs[day]=sel.length?sel:null;
+  window.fbSave();renderPlanning();
+}
+
+function renderGrid(){
+  if(!window.ST||!window.ST.tasks)return;
+  const days=viewMode==="jour"?[activeDay]:DAYS;
+  const OP_BG={chris:'#1D4ED8',camille:'#9D174D',thierry:'#065F46',delphine:'#6D28D9',bruno:'#C2410C'};
+  const OP_LIGHT=OP_LIGHT_G;
+  const OP_DARK_TXT={chris:'#1e3a8a',camille:'#831843',thierry:'#064e3b',delphine:'#4c1d95',bruno:'#7c2d12'};
+  // Calcul des dates de la semaine affichée
+  const baseDate=new Date();
+  baseDate.setDate(baseDate.getDate()+weekOffset*7);
+  const dow=baseDate.getDay();
+  const monday=new Date(baseDate);
+  monday.setDate(baseDate.getDate()-dow+(dow===0?-6:1));
+  const DAY_DATES={};
+  DAYS.forEach((d,i)=>{
+    const dt=new Date(monday);dt.setDate(monday.getDate()+i);
+    DAY_DATES[d]=dt.getDate()+"/"+(dt.getMonth()+1);
+  });
+  document.getElementById("week-grid").innerHTML=days.map(day=>{
+    const{t,d}=cntDay(day);
+    const pct=t?Math.round(d/t*100):0;
+    const isToday=DAYS.indexOf(day)===TODAY&&weekOffset===0;
+    const op=(window.ST.operateurs&&window.ST.operateurs[day])||null;
+    const sel=Array.isArray(op)?op:(op?[op]:[]);
+    let headBg, headBorder, headTxtColor, progFillColor;
+    if(isToday){
+      headBg="#1a1a18"; headBorder="#1a1a18"; headTxtColor="#ffffff"; progFillColor="#ffffff";
+    } else if(sel.length===2){
+      headBg=`linear-gradient(90deg,${OP_LIGHT[sel[0]]} 50%,${OP_LIGHT[sel[1]]} 50%)`;
+      headBorder="#d1d5db"; headTxtColor="#111827"; progFillColor="var(--green)";
+    } else if(sel.length===1){
+      headBg=OP_LIGHT[sel[0]]; headBorder=OP_LIGHT[sel[0]]; headTxtColor=OP_DARK_TXT[sel[0]]; progFillColor=OP_BG[sel[0]];
+    } else {
+      headBg="var(--surface2)"; headBorder="var(--border)"; headTxtColor="var(--text)"; progFillColor="var(--green)";
+    }
+    let opPills="";
+    if(sel.length>0){
+      opPills=sel.map(o=>`<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:${isToday?'rgba(255,255,255,0.2)':OP_BG[o]};color:#fff;white-space:nowrap;flex-shrink:0">${OP_LABEL[o]}</span>`).join("");
+    }
+    const secs=window.ST.tasks[day].map((sec0,si)=>{
+      if(!secShown(sec0.sec))return"";
+      const sec={...sec0,tasks:sec0.tasks.filter(tk=>taskActive(tk,day))};   // clients non démarrés masqués
+      const isMeteo=sec.sec==="meteo";
+      const meta=SM[sec.sec]||{label:sec.sec,icon:"ti-list",cls:"si-meteo"};
+      const iconCls=isMeteo&&sel.length===1?"si-"+sel[0]:meta.cls;
+      const hasQ=sec.tasks.some(tk=>tk.b==="a"||tk.m);
+      const hasH=sec.tasks.some(tk=>tk.b==="h");
+      let rows="";
+      if(hasQ&&hasH){
+        rows+=`<div class="sub-label">Quotidien</div>`+sec.tasks.filter(tk=>tk.b==="a"||tk.m).map(tk=>taskRow(tk,day,si)).join("");
+        const hebdoNormal=sec.tasks.filter(tk=>tk.b==="h"&&!tk.grp);
+        const hebdoEnvoi=sec.tasks.filter(tk=>tk.b==="h"&&tk.grp==="envoi");
+        const hebdoVert=sec.tasks.filter(tk=>tk.b==="h"&&tk.grp==="vert");
+        if(hebdoNormal.length||hebdoEnvoi.length||hebdoVert.length) rows+=`<div class="sub-label">Hebdomadaire</div>`;
+        if(hebdoNormal.length) rows+=`<div class="hebdo-group">${hebdoNormal.map(tk=>taskRow(tk,day,si)).join("")}</div>`;
+        if(hebdoEnvoi.length) rows+=`<div class="hebdo-group-envoi">${hebdoEnvoi.map(tk=>taskRow(tk,day,si)).join("")}</div>`;
+        if(hebdoVert.length) rows+=`<div class="hebdo-group-vert">${hebdoVert.map(tk=>taskRow(tk,day,si)).join("")}</div>`;
+      }else if(hasH){
+        const normal=sec.tasks.filter(tk=>!tk.grp);
+        const envoi=sec.tasks.filter(tk=>tk.grp==="envoi");
+        const vert=sec.tasks.filter(tk=>tk.grp==="vert");
+        if(normal.length) rows+=`<div class="hebdo-group">${normal.map(tk=>taskRow(tk,day,si)).join("")}</div>`;
+        if(envoi.length) rows+=`<div class="hebdo-group-envoi">${envoi.map(tk=>taskRow(tk,day,si)).join("")}</div>`;
+        if(vert.length) rows+=`<div class="hebdo-group-vert">${vert.map(tk=>taskRow(tk,day,si)).join("")}</div>`;
+      }else{
+        rows=sec.tasks.map(tk=>taskRow(tk,day,si)).join("");
+      }      // Pas d'étiquette au niveau du titre de section
+      return`<div class="sec-header"><div class="sec-icon ${iconCls}"><i class="ti ${meta.icon}"></i></div><span class="sec-name">${meta.label}</span></div>
+      ${isMeteo?opBar(day):""}
+      ${rows}
+      <div class="add-row">
+        <input id="inp-${day}-${si}" placeholder="Ajouter…" onkeydown="if(event.key==='Enter')addTask('${day}',${si})">
+        <select id="bsel-${day}-${si}"><option value="a">Quotidien</option><option value="h">Hebdo</option></select>
+        <button class="add-btn" onclick="addTask('${day}',${si})"><i class="ti ti-plus"></i></button>
+      </div>`;
+    }).join("");
+    return`<div class="day-col" style="${isToday?'box-shadow:0 0 0 2px #1a1a18':''}">
+      <div class="day-head" style="background:${headBg};border-bottom:1.5px solid ${headBorder}">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:4px">
+          <div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <span style="font-size:16px;font-weight:500;color:${headTxtColor};flex-shrink:0">${DLF[day]}</span>
+              ${isToday?`<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,0.2);color:#fff;flex-shrink:0">Aujourd'hui</span>`:''}
+              ${opPills}
+            </div>
+            <div style="font-size:13px;font-weight:700;color:${headTxtColor};margin-top:2px;font-family:'DM Mono',monospace">${DAY_DATES[day]}</div>
+          </div>
+          <span style="font-size:16px;font-weight:700;flex-shrink:0;color:${isToday?'#fff':pct===100?'var(--green)':pct>=50?'var(--amber)':'var(--red)'}">${pct}%</span>
+        </div>
+        <div class="day-prog" style="margin-top:6px">
+          <div class="prog-bg"><div class="prog-fill" style="width:${pct}%;background:${progFillColor}"></div></div>
+          <span class="prog-txt" style="color:${isToday?'rgba(255,255,255,0.7)':'var(--text3)'}">${d}/${t}</span>
+        </div>
+      </div>
+      <div class="day-body">${secs}${IS_PERSO?freeZone(day):""}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderStats(){
+  if(!window.ST||!window.ST.tasks)return;
+  const{t,d}=cntAll();const pct=t?Math.round(d/t*100):0;
+  document.getElementById("stats-bar").innerHTML=`
+    <div class="stat"><div class="stat-val">${d}/${t}</div><div class="stat-lbl">Tâches semaine</div></div>
+    <div class="stat"><div class="stat-val">${pct}%</div><div class="stat-lbl">Avancement</div></div>
+    <div class="stat"><div class="stat-val">${t-d}</div><div class="stat-lbl">Restantes</div></div>
+    <div class="stat"><div class="stat-val">S${wn(0).n}</div><div class="stat-lbl">Semaine actuelle</div></div>`;
+}
+
+function renderHistory(){
+  if(!window.HIST||!window.HIST.length){
+    document.getElementById("chart-area").innerHTML="";
+    document.getElementById("arch-list").innerHTML=`<div class="arch-empty"><i class="ti ti-calendar-off"></i>Aucune semaine archivée.<br>Clique sur <strong>Archiver</strong> en fin de semaine.</div>`;
+    return;
+  }
+  const weeks=[...window.HIST].reverse().slice(-10);
+  const maxP=Math.max(...weeks.map(w=>w.pct),1);
+  const bars=weeks.map(w=>{
+    const h=Math.max(Math.round((w.pct/maxP)*80),2);
+    const best=w.pct===Math.max(...weeks.map(x=>x.pct));
+    return`<div class="bar-wrap" style="position:relative">
+      <div class="bar-outer"><div class="bar-inner${best?" best":""}" style="height:${h}px"><span class="bar-val">${w.pct}%</span></div></div>
+      <span class="bar-lbl">S${w.wn}</span>
+    </div>`;
+  }).join("");
+  const avg=Math.round(window.HIST.reduce((a,w)=>a+w.pct,0)/window.HIST.length);
+  const best=window.HIST.reduce((a,w)=>w.pct>a.pct?w:a,window.HIST[0]);
+  document.getElementById("chart-area").innerHTML=`<div class="chart-section">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <span class="chart-title">Progression — ${window.HIST.length} semaine${window.HIST.length>1?"s":""}</span>
+      <div style="display:flex;gap:12px">
+        <span style="font-size:12px;color:var(--text3)">Moy. <strong>${avg}%</strong></span>
+        <span style="font-size:12px;color:var(--text3)">Meilleure <strong style="color:var(--green)">${best.pct}% S${best.wn}</strong></span>
+      </div>
+    </div>
+    <div class="bar-chart">${bars}</div>
+  </div>`;
+  function pc(p){if(p>=80)return"";if(p>=50)return" mid";return" low";}
+  document.getElementById("arch-list").innerHTML=`<div class="arch-grid">${window.HIST.map((w,i)=>`
+    <div class="arch-card" onclick="openDetail(${i})">
+      <div class="arch-card-head">
+        <div><div class="arch-week">Semaine ${w.wn} — ${w.year}</div><div class="arch-date">${w.label} · ${w.date}</div></div>
+        <div class="arch-pct${pc(w.pct)}">${w.pct}%</div>
+      </div>
+      <div class="arch-prog-bg"><div class="arch-prog-fill${pc(w.pct)}" style="width:${w.pct}%"></div></div>
+      <div class="arch-details">
+        <span class="arch-det"><strong>${w.d}</strong>/${w.t} tâches</span>
+        <span class="arch-det" style="margin-left:auto;font-size:11px;color:var(--text3)"><i class="ti ti-eye" style="vertical-align:-1px"></i> Détail</span>
+      </div>
+    </div>`).join("")}</div>`;
+}
+
+function openDetail(i){
+  const w=window.HIST[i];
+  document.getElementById("detail-content").innerHTML=`
+    <div style="margin-bottom:12px">
+      <div style="font-size:16px;font-weight:500;margin-bottom:4px">Semaine ${w.wn} — ${w.year}</div>
+      <div style="font-size:13px;color:var(--text3)">${w.label} · ${w.d}/${w.t} tâches (${w.pct}%)</div>
+    </div>
+    <div class="detail-days">${DAYS.map(day=>{
+      const dd=w.days[day];if(!dd)return"";
+      return`<div class="detail-day">
+        <div class="detail-day-name">${DLF[day]} <span style="font-size:11px;color:var(--text3)">${dd.done}/${dd.total}</span></div>
+        ${dd.tasks.map(t=>`<div class="detail-task${t.done?" dn":""}"><i class="ti ti-${t.done?"check":"circle"}"></i>${t.n}</div>`).join("")}
+      </div>`;
+    }).join("")}</div>`;
+  const p=document.getElementById("detail-panel");p.classList.add("open");p.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function closeDetail(){document.getElementById("detail-panel").classList.remove("open");}
+
+function renderPlanning(){
+  if(!window.ST||!window.ST.tasks)return;
+  document.getElementById("week-pill").textContent=wlabelFromOffset(weekOffset);
+  document.getElementById("wnav-label").textContent=wlabelFromOffset(weekOffset);
+  renderStats();renderDayTabs();renderGrid();
+}
+function showPlanning(){
+  if(window.navLoading)return;      // une semaine est en cours de chargement : on n'affiche pas l'ancienne
+  document.getElementById("planning-loading").style.display="none";
+  document.getElementById("planning-content").style.display="block";
+  document.getElementById("wnav-label").textContent=wlabelFromOffset(weekOffset);
+  // Charge la note de la semaine affichée
+  const key=window.browsingWn||window.currentWn;
+  window.fbLoadNote(key, note=>{
+    const el=document.getElementById("wnav-note");
+    if(el&&!el.value&&window.browsingWn===key)el.value=note||"";
+  });
+  renderPlanning();
+}
+
+/* ---- CONGÉS / ÉQUIPE ---- */
+const OP_COLORS_DARK={chris:'#1D4ED8',camille:'#BE185D',thierry:'#065F46',delphine:'#6D28D9',bruno:'#C2410C'};
+const OP_COLORS_LIGHT=OP_LIGHT_G;
+const OP_INITIALS={chris:'C',camille:'Ca',thierry:'T',delphine:'D',bruno:'B'};
+
+function dateToTs(str){return new Date(str).getTime();}
+function tsToStr(ts){const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function isAbsent(op, dateStr){
+  if(!window.CONGES||!window.CONGES[op])return false;
+  const ts=dateToTs(dateStr);
+  return window.CONGES[op].some(c=>ts>=dateToTs(c.debut)&&ts<=dateToTs(c.fin));
+}
+function isAbsentThisWeek(op, weekMondayDate){
+  // Vérifie si absent au moins un jour de la semaine
+  for(let i=0;i<5;i++){
+    const d=new Date(weekMondayDate);d.setDate(d.getDate()+i);
+    if(isAbsent(op,tsToStr(d.getTime())))return true;
+  }
+  return false;
+}
+function getAbsentLabel(op, dateStr){
+  if(!window.CONGES||!window.CONGES[op])return null;
+  const ts=dateToTs(dateStr);
+  const c=window.CONGES[op].find(c=>ts>=dateToTs(c.debut)&&ts<=dateToTs(c.fin));
+  return c?c.label||"Congés":null;
+}
+
+function addConge(op){
+  const debut=document.getElementById("conge-debut-"+op).value;
+  const fin=document.getElementById("conge-fin-"+op).value;
+  const label=document.getElementById("conge-label-"+op).value.trim()||"Congés";
+  if(!debut||!fin){alert("Merci de saisir une date de début et de fin.");return;}
+  if(dateToTs(fin)<dateToTs(debut)){alert("La date de fin doit être après la date de début.");return;}
+  if(!window.CONGES)window.CONGES={};
+  if(!window.CONGES[op])window.CONGES[op]=[];
+  window.CONGES[op].push({id:"cg"+Date.now(),debut,fin,label});
+  window.fbSaveConges();
+  document.getElementById("conge-debut-"+op).value="";
+  document.getElementById("conge-fin-"+op).value="";
+  document.getElementById("conge-label-"+op).value="";
+  renderEquipe();
+}
+
+function delConge(op,id){
+  if(!window.CONGES||!window.CONGES[op])return;
+  window.CONGES[op]=window.CONGES[op].filter(c=>c.id!==id);
+  window.fbSaveConges();
+  renderEquipe();
+}
+
+function renderEquipe(){
+  const now=new Date();
+  const dow=now.getDay();
+  const thisMonday=new Date(now);
+  thisMonday.setDate(now.getDate()-dow+(dow===0?-6:1));
+  thisMonday.setHours(0,0,0,0);
+  const todayStr=tsToStr(now.getTime());
+
+  const weeks=[];
+  for(let w=-1;w<=6;w++){
+    const mo=new Date(thisMonday);mo.setDate(thisMonday.getDate()+w*7);
+    const days=[];
+    for(let d=0;d<5;d++){const dt=new Date(mo);dt.setDate(mo.getDate()+d);days.push(dt);}
+    const wnCalc=(()=>{const j=new Date(mo.getFullYear(),0,1);return Math.ceil(((mo-j)/86400000+j.getDay()+1)/7);})();
+    weeks.push({mo,days,wn:wnCalc});
+  }
+
+  const JOURS=['L','M','M','J','V'];
+  const OP_BORDER={chris:'#1D4ED8',camille:'#BE185D',thierry:'#065F46',delphine:'#6D28D9',bruno:'#C2410C'};
+  const OP_BG_C=OP_LIGHT_G;
+
+  let thead=`<thead>
+    <tr>
+      <th style="background:var(--surface2);border:0.5px solid var(--border);padding:6px 10px;text-align:left;font-size:12px;color:var(--text3)">Personne</th>
+      ${weeks.map(w=>`<th colspan="5" style="background:#F0EDE6;font-size:11px;font-weight:700;color:var(--text2);text-align:center;padding:5px 4px;border:0.5px solid var(--border);white-space:nowrap">S${w.wn} · ${w.days[0].getDate()}/${w.days[0].getMonth()+1}</th>`).join("")}
+    </tr>
+    <tr>
+      <th style="background:var(--surface2);border:0.5px solid var(--border)"></th>
+      ${weeks.map(w=>w.days.map((dt,di)=>{
+        const dstr=tsToStr(dt.getTime());
+        const isToday=dstr===todayStr;
+        return`<th style="background:${isToday?'#1a1a18':'var(--surface2)'};color:${isToday?'#fff':'var(--text3)'};border:0.5px solid var(--border);padding:4px 2px;font-size:11px;text-align:center;min-width:34px">
+          <div style="font-weight:600">${JOURS[di]}</div>
+          <div style="font-size:10px;opacity:.75">${dt.getDate()}</div>
+        </th>`;
+      }).join("")).join("")}
+    </tr>
+  </thead>`;
+
+  let tbody=`<tbody>${OPERATEURS.map(op=>`
+    <tr>
+      <td style="background:var(--surface2);padding:8px 10px;font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;border:0.5px solid var(--border)">
+        <span style="width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;margin-right:5px;vertical-align:middle" class="av-${op}">${OP_LABEL[op][0]}</span>${OP_LABEL[op]}
+      </td>
+      ${weeks.map(w=>w.days.map((dt,di)=>{
+        const dstr=tsToStr(dt.getTime());
+        const isToday=dstr===todayStr;
+        const absent=isAbsent(op,dstr);
+        const lbl=absent?getAbsentLabel(op,dstr):"";
+        const prevDt=new Date(dt);prevDt.setDate(dt.getDate()-1);
+        const isStart=absent&&(di===0||!isAbsent(op,tsToStr(prevDt.getTime())));
+        let cellBg=isToday?'#FFF9E6':'var(--surface)';
+        if(absent)cellBg=OP_BG_C[op];
+        const borderLeft=isStart?`border-left:3px solid ${OP_BORDER[op]}`:'';
+        let content='';
+        if(absent&&isStart&&lbl){
+          content=`<span style="font-size:9px;font-weight:600;color:${OP_BORDER[op]};white-space:nowrap;overflow:hidden;display:block;padding:0 2px;line-height:1.2">🏖️<br>${lbl}</span>`;
+        }else if(absent){
+          content=`<span style="display:block;height:4px;background:${OP_BORDER[op]};opacity:.4;border-radius:2px;margin:0 3px"></span>`;
+        }else{
+          content=`<span style="color:#10B981;font-size:13px;font-weight:700">✓</span>`;
+        }
+        return`<td style="background:${cellBg};${borderLeft};border:0.5px solid var(--border);text-align:center;vertical-align:middle;height:34px;padding:2px">${content}</td>`;
+      }).join("")).join("")}
+    </tr>`).join("")}</tbody>`;
+
+  document.getElementById("equipe-calendar").innerHTML=`
+    <div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:10px">Calendrier des présences — 8 semaines</div>
+    <div class="cal-scroll"><table class="cal-table" style="border-collapse:collapse;min-width:900px;width:100%">${thead}${tbody}</table></div>`;
+
+  let formHtml=`<div style="font-size:15px;font-weight:600;color:var(--text);margin:20px 0 12px">Gérer les congés</div>`+
+  OPERATEURS.map(op=>{
+    const conges=(window.CONGES&&window.CONGES[op])||[];
+    const listHtml=conges.length
+      ?conges.map(c=>`<div class="conge-item">
+          <span class="conge-dates">${c.debut.split('-').reverse().join('/')} → ${c.fin.split('-').reverse().join('/')}</span>
+          <span class="conge-label">${c.label||'Congés'}</span>
+          <button class="conge-del" onclick="delConge('${op}','${c.id}')"><i class="ti ti-trash" style="font-size:14px"></i></button>
+        </div>`).join("")
+      :`<div style="padding:8px 0;font-size:13px;color:var(--text3);font-style:italic">Aucun congé planifié</div>`;
+    return`<div class="equipe-person">
+      <div class="equipe-person-head">
+        <div class="equipe-avatar av-${op}">${OP_LABEL[op][0]}</div>
+        <span class="equipe-person-name">${OP_LABEL[op]}</span>
+      </div>
+      <div class="conge-list">${listHtml}</div>
+      <div class="conge-add-form">
+        <div><div style="font-size:12px;color:var(--text3);margin-bottom:3px">Début</div><input type="date" id="conge-debut-${op}"></div>
+        <div><div style="font-size:12px;color:var(--text3);margin-bottom:3px">Fin</div><input type="date" id="conge-fin-${op}"></div>
+        <div style="flex:1;min-width:120px"><div style="font-size:12px;color:var(--text3);margin-bottom:3px">Motif (optionnel)</div><input type="text" id="conge-label-${op}" placeholder="Congés, Formation…"></div>
+        <button class="conge-add-btn" onclick="addConge('${op}')"><i class="ti ti-plus" style="font-size:13px;vertical-align:-1px;margin-right:4px"></i>Ajouter</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  document.getElementById("equipe-form-area").innerHTML=formHtml;
+}
+
+/* ---- BADGE ABSENT dans opBar ---- */
+function getDayDate(day,off){
+  const now=new Date();
+  const base=new Date(now);base.setDate(now.getDate()+((off==null?weekOffset:off)||0)*7);
+  const dow=base.getDay();
+  const monday=new Date(base);monday.setDate(base.getDate()-dow+(dow===0?-6:1));
+  const dayIdx=DAYS.indexOf(day);
+  const dayDate=new Date(monday);dayDate.setDate(monday.getDate()+dayIdx);
+  return tsToStr(dayDate.getTime());
+}
+
+function isAbsentDay(op,day){
+  return isAbsent(op,getDayDate(day));
+}
+
+/* ---- opBar avec blocage + suggestion remplacement ---- */
+function opBar(day){
+  const op=(window.ST.operateurs&&window.ST.operateurs[day])||null;
+  const sel=Array.isArray(op)?op:(op?[op]:[]);
+
+  // Remplaçants disponibles (non absents ce jour)
+  const dispo=OPERATEURS.filter(o=>!isAbsentDay(o,day));
+  const absents=OPERATEURS.filter(o=>isAbsentDay(o,day));
+
+  // Si une personne sélectionnée est absente → proposition auto de remplacement
+  const selectedAbsents=sel.filter(o=>isAbsentDay(o,day));
+  let alertHtml="";
+  if(selectedAbsents.length>0){
+    const suggestions=dispo.filter(o=>!sel.includes(o));
+    const suggestHtml=suggestions.length
+      ? suggestions.map(o=>`<button onclick="event.stopPropagation();replaceOp('${day}','${selectedAbsents[0]}','${o}')"
+          style="font-size:11px;padding:3px 8px;border-radius:99px;border:1px solid var(--green);background:var(--green-l);color:var(--green-d);cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600">
+          ↩ ${OP_LABEL[o]}</button>`).join("")
+      : `<span style="font-size:11px;color:var(--red)">Toute l'équipe est absente !</span>`;
+    alertHtml=`<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 8px;background:#FFFBEB;border:1px solid #FDE047;border-radius:var(--rs);margin-bottom:4px;font-size:12px">
+      <span style="flex-shrink:0">⚠️ <strong>${selectedAbsents.map(o=>OP_LABEL[o]).join(", ")}</strong> en congés ce jour</span>
+      ${suggestHtml}
+    </div>`;
+  }
+
+  let label="Qui fait la météo ?";
+  if(sel.length===1)label="✦ "+OP_LABEL[sel[0]];
+  if(sel.length===2)label="✦ "+OP_LABEL[sel[0]]+" & "+OP_LABEL[sel[1]];
+  const cls=sel.length===1?sel[0]:"none";
+  const barStyle=sel.length===2
+    ?`background:linear-gradient(135deg,${OP_LIGHT_G[sel[0]]} 50%,${OP_LIGHT_G[sel[1]]} 50%);border-color:var(--border-md)`
+    :"";
+
+  // Boutons : grisés + barré si absent, avec icône congés
+  const btns=OPERATEURS.map(o=>{
+    const absent=isAbsentDay(o,day);
+    const active=sel.includes(o);
+    const absentStyle=absent?`opacity:0.4;text-decoration:line-through;cursor:not-allowed;`:``;
+    const absentTitle=absent?` title="${OP_LABEL[o]} est en congés ce jour"`:"";
+    return`<button class="op-btn ${o}${active?" active":""}"
+      style="width:100%;padding:4px 2px;font-size:11px;text-align:center;white-space:nowrap;overflow:hidden;${absentStyle}"
+      onclick="event.stopPropagation();${absent?`showAbsentWarning('${o}','${day}')`:`setOp('${day}','${o}')`}"
+      ${absentTitle}>${absent?"🏖️ ":""}${OP_LABEL[o]}</button>`;
+  }).join("");
+
+  return`<div style="margin-bottom:6px">
+    ${alertHtml}
+    <div class="op-bar ${cls}" style="${barStyle};flex-wrap:wrap;gap:6px">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;min-width:0">
+        <span class="op-who ${sel.length===1?sel[0]:''}" style="${sel.length===2?'color:var(--text);font-weight:500':''}font-size:12px;flex-shrink:0">${label}</span>
+      </div>
+      <div class="op-btns" style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;flex:1 1 100%;min-width:0">
+        ${btns}
+      </div>
+    </div>
+  </div>`;
+}
+
+function showAbsentWarning(op,day){
+  const lbl=getAbsentLabel(op,getDayDate(day))||"Congés";
+  alert(`🏖️ ${OP_LABEL[op]} est en congés ce jour (${lbl}).\nChoisissez un remplaçant disponible.`);
+}
+
+function replaceOp(day,oldOp,newOp){
+  if(!window.ST.operateurs)window.ST.operateurs={};
+  let sel=window.ST.operateurs[day];
+  sel=Array.isArray(sel)?sel:(sel?[sel]:[]);
+  sel=sel.filter(o=>o!==oldOp);
+  if(!sel.includes(newOp))sel=[...sel,newOp];
+  window.ST.operateurs[day]=sel.length?sel:null;
+  window.fbSave();renderPlanning();
+}
+
+/* ---- Init congés locale ---- */
+try{const c=localStorage.getItem("planning_conges"+window.PLANNING_SFX);if(c)window.CONGES=JSON.parse(c);}catch(e){}
+if(!window.CONGES)window.CONGES={};
+if(!window.fbSaveConges)window.fbSaveConges=function(){try{localStorage.setItem("planning_conges"+window.PLANNING_SFX,JSON.stringify(window.CONGES));}catch(e){}};
+
+/* ---- Patch showPage for equipe ---- */
+const _showPageOrig=window.showPage||function(){};
+window.showPage=function(p){
+  document.querySelectorAll(".page").forEach(el=>el.classList.remove("active"));
+  document.querySelectorAll(".nav-tab").forEach(el=>el.classList.remove("active"));
+  document.getElementById("page-"+p).classList.add("active");
+  document.getElementById("tab-"+p).classList.add("active");
+  if(p==="historique")renderHistory();
+  if(p==="equipe")renderEquipe();
+};
+const JIDX={lundi:1,mardi:2,mercredi:3,jeudi:4,vendredi:5};
+function nonCoches(day){
+  const S=window.ST_MAIN||window.ST;     // l'alerte de 15h concerne toujours la semaine en cours
+  if(!S||!S.tasks||!S.tasks[day])return[];
+  const r=[];
+  S.tasks[day].forEach(sec=>secShown(sec.sec)&&sec.tasks.forEach(t=>{
+    if(!taskActive(t,day,0))return;
+    if(t.m){const mq=jList(t).filter(j=>!S.done[t.id+"_j"+j]);if(mq.length)r.push(t.n);}
+    else if(!S.done[t.id])r.push(t.n);
+  }));
+  if(IS_PERSO&&S.free&&S.free[day])S.free[day].forEach(t=>{if(!S.done[t.id])r.push("⚠ "+t.n);});
+  return r;
+}
+function banniere(dayName,non){
+  const msg=non.length===1?"1 tâche non cochée : "+non[0]:non.length+" tâches non cochées : "+non.slice(0,3).join(", ")+(non.length>3?" …":"");
+  let b=document.getElementById("alert-banner");
+  if(!b){b=document.createElement("div");b.id="alert-banner";
+    b.style.cssText="position:fixed;bottom:20px;right:20px;background:#E11D48;color:#fff;padding:14px 18px;border-radius:12px;font-size:15px;font-family:'DM Sans',sans-serif;max-width:340px;box-shadow:0 4px 20px rgba(0,0,0,0.3);z-index:500;line-height:1.5;cursor:pointer";
+    b.onclick=()=>b.remove();document.body.appendChild(b);}
+  b.innerHTML=`<strong>⏰ 15h — ${DLF[dayName]}</strong><br>${msg}<br><small style="opacity:.8;font-size:12px">Clique pour fermer</small>`;
+  setTimeout(()=>{if(b)b.remove();},30000);
+}
+async function initAlertes(){
+  let swReg=null;
+  if('serviceWorker' in navigator){try{swReg=await navigator.serviceWorker.register('/planning/sw.js',{scope:'/planning/'});}catch(e){}}
+  let notifOk=false;
+  if('Notification' in window){
+    if(Notification.permission==='granted')notifOk=true;
+    else if(Notification.permission!=='denied'){const p=await Notification.requestPermission();notifOk=p==='granted';}
+  }
+  function check(){
+    const now=new Date();const h=now.getHours(),m=now.getMinutes(),dy=now.getDay();
+    const dayName=Object.keys(JIDX).find(k=>JIDX[k]===dy);
+    if(!dayName)return;
+    if(h===15&&m===0){
+      const cle="alerte_"+MODE+"_"+now.toDateString();
+      if(localStorage.getItem(cle))return;
+      localStorage.setItem(cle,"1");
+      const non=nonCoches(dayName);if(!non.length)return;
+      const msg=non.length===1?"1 tâche non cochée : "+non[0]:non.length+" tâches : "+non.slice(0,3).join(", ");
+      if(notifOk&&swReg){swReg.showNotification("⏰ "+(IS_PERSO?"Perso":"Météo")+" — "+DLF[dayName]+" 15h",{body:msg,requireInteraction:true,tag:"planning-15h-"+MODE});}
+      banniere(dayName,non);
+    }
+  }
+  setInterval(check,30000);
+  window.testerAlerte=function(){
+    const now=new Date();const dy=now.getDay();
+    const dayName=Object.keys(JIDX).find(k=>JIDX[k]===dy)||"lundi";
+    const non=nonCoches(dayName);
+    if(!non.length){alert("Toutes les tâches de "+DLF[dayName]+" sont cochées !");return;}
+    banniere(dayName,non);
+    if(notifOk&&swReg){const msg=non.length===1?"1 tâche : "+non[0]:non.length+" tâches : "+non.slice(0,3).join(", ");
+      swReg.showNotification("⏰ "+(IS_PERSO?"Perso":"Météo")+" — "+DLF[dayName]+" 15h",{body:msg,requireInteraction:true,tag:"planning-15h-test-"+MODE});}
+  };
+}
+initAlertes();
+</script>
+</body>
+</html>
