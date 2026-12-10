@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <meta name="color-scheme" content="light">
-<title>Planning Hebdomadaire</title>
+<title>Planning Météo</title>
+<script>window.PLANNING_MODE="meteo";window.PLANNING_SFX=window.PLANNING_MODE==="perso"?"_perso":"";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.2.0/dist/tabler-icons.min.css">
@@ -280,6 +281,21 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 .lock-btn{width:100%;font-size:15px;font-family:'DM Sans',sans-serif;padding:12px;border-radius:10px;border:none;background:#1D9E75;color:#fff;font-weight:500;cursor:pointer;transition:background .15s}
 .lock-btn:hover{background:#157A5A}
 .lock-error{font-size:13px;color:#A32D2D;margin-top:10px;min-height:18px}
+/* Delphine (violet) & Bruno (orange) */
+.si-delphine{background:linear-gradient(135deg,#6D28D9,#8B5CF6)}
+.si-bruno{background:linear-gradient(135deg,#C2410C,#F97316)}
+.op-bar.delphine{background:#F5F3FF;border-color:#C4B5FD}
+.op-bar.bruno{background:#FFF7ED;border-color:#FDBA74}
+.op-who.delphine{color:#6D28D9}
+.op-who.bruno{color:#C2410C}
+.op-btn.delphine{background:#EDE9FE;color:#6D28D9;border-color:#C4B5FD}
+.op-btn.bruno{background:#FFEDD5;color:#C2410C;border-color:#FDBA74}
+.av-delphine{background:linear-gradient(135deg,#6D28D9,#8B5CF6)}
+.av-bruno{background:linear-gradient(135deg,#C2410C,#F97316)}
+.cal-day-cell.absent-delphine{background:#EDE9FE}
+.cal-day-cell.absent-bruno{background:#FFEDD5}
+.cal-day-cell.absent-start-delphine{border-left:3px solid #6D28D9}
+.cal-day-cell.absent-start-bruno{border-left:3px solid #C2410C}
 </style>
 </head>
 <body>
@@ -288,7 +304,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 <div class="lock-screen" id="lock-screen">
   <div class="lock-box">
     <div class="lock-icon">🗓️</div>
-    <div class="lock-title">Planning Hebdo</div>
+    <div class="lock-title">Planning Météo</div>
     <div class="lock-sub">Entrez le mot de passe pour accéder au planning</div>
     <input class="lock-input" type="password" id="lock-input" placeholder="••••••••••••"
       onkeydown="if(event.key==='Enter')checkPassword()">
@@ -300,7 +316,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 <script>
 (function(){
   const PWD = "agenda";
-  const KEY = "planning_auth";
+  const KEY = "planning_auth"+window.PLANNING_SFX;
   function checkPassword(){
     const val = document.getElementById("lock-input").value;
     if(val === PWD){
@@ -396,6 +412,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getDatabase, ref, onValue, set, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
+const ROOT=(window.PLANNING_MODE==="perso")?"planning_perso":"planning";
 const FC = {
   apiKey:"AIzaSyC3bD-n_UktaZmjRyMn-4AP1UBTH-bR3dQ",
   authDomain:"planning-31f38.firebaseapp.com",
@@ -407,11 +424,11 @@ const FC = {
 };
 
 const db = getDatabase(initializeApp(FC));
-const SREF = ref(db,"planning/state");
-const HREF = ref(db,"planning/history");
-const FWREF = (wkey) => ref(db,"planning/future/"+wkey);
-const NREF = ref(db,"planning/notes");
-const CREF = ref(db,"planning/conges");
+const SREF = ref(db,ROOT+"/state");
+const HREF = ref(db,ROOT+"/history");
+const FWREF = (wkey) => ref(db,ROOT+"/future/"+wkey);
+const NREF = ref(db,ROOT+"/notes");
+const CREF = ref(db,ROOT+"/conges");
 
 // Sync congés
 window.CONGES = {};
@@ -421,7 +438,7 @@ onValue(CREF, snap=>{
   else window.CONGES={};
 });
 window.fbSaveConges = function(){
-  try{localStorage.setItem("planning_conges",JSON.stringify(window.CONGES));}catch(e){}
+  try{localStorage.setItem("planning_conges"+window.PLANNING_SFX,JSON.stringify(window.CONGES));}catch(e){}
   set(CREF, JSON.parse(JSON.stringify(window.CONGES))).catch(()=>{});
 };
 
@@ -439,18 +456,18 @@ window.fbSave = function(){
   const curWn=window.stWn||window.currentWn;
   window.ST.savedWn=curWn;
   const isMain=(curWn===window.currentWn);
-  if(isMain){try{localStorage.setItem("planning_v5",JSON.stringify(window.ST));}catch(e){}}
-  const path=isMain?"planning/state":((window.browsingSrc==="weeks"?"planning/weeks/":"planning/future/")+curWn);
+  if(isMain){try{localStorage.setItem("planning_v5"+window.PLANNING_SFX,JSON.stringify(window.ST));}catch(e){}}
+  const path=isMain?ROOT+"/state":((window.browsingSrc==="weeks"?ROOT+"/weeks/":ROOT+"/future/")+curWn);
   set(ref(db,path), JSON.parse(JSON.stringify(window.ST)))
     .then(()=>syncBadge("ok")).catch(()=>syncBadge("err"));
 };
 window.fbSaveHist = function(){
-  try{localStorage.setItem("planning_hist_v5",JSON.stringify(window.HIST));}catch(e){}
+  try{localStorage.setItem("planning_hist_v5"+window.PLANNING_SFX,JSON.stringify(window.HIST));}catch(e){}
   set(HREF, JSON.parse(JSON.stringify(window.HIST))).catch(()=>{});
 };
 window.fbSaveNote = function(wkey, note){
-  set(ref(db,"planning/notes/"+wkey), note).catch(()=>{});
-  try{const n=JSON.parse(localStorage.getItem("planning_notes")||"{}");n[wkey]=note;localStorage.setItem("planning_notes",JSON.stringify(n));}catch(e){}
+  set(ref(db,ROOT+"/notes/"+wkey), note).catch(()=>{});
+  try{const n=JSON.parse(localStorage.getItem("planning_notes"+window.PLANNING_SFX)||"{}");n[wkey]=note;localStorage.setItem("planning_notes"+window.PLANNING_SFX,JSON.stringify(n));}catch(e){}
 };
 // Charge une semaine : chaque semaine a son propre stockage (state / future / weeks)
 window.fbLoadWeek = function(wkey, cb, past){
@@ -463,7 +480,7 @@ window.fbLoadWeek = function(wkey, cb, past){
       cb({tasks:base,done:{},free:{},operateurs:{},savedWn:wkey,mig:window.ST_MAIN?window.ST_MAIN.mig:undefined},"future");
       return;
     }
-    get(ref(db,"planning/"+paths[i]+"/"+wkey)).then(snap=>{
+    get(ref(db,ROOT+"/"+paths[i]+"/"+wkey)).then(snap=>{
       const v=snap.val();
       if(v&&v.tasks){cb(v,paths[i]);}else{essai(i+1);}
     }).catch(()=>cb(null));
@@ -472,7 +489,7 @@ window.fbLoadWeek = function(wkey, cb, past){
 };
 window.fbLoadNote = function(wkey, cb){
   import("https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js").then(({get})=>{
-    get(ref(db,"planning/notes/"+wkey)).then(snap=>{cb(snap.val()||"");}).catch(()=>cb(""));
+    get(ref(db,ROOT+"/notes/"+wkey)).then(snap=>{cb(snap.val()||"");}).catch(()=>cb(""));
   });
 };
 
@@ -496,7 +513,7 @@ onValue(SREF, snap=>{
         const dateStr=window.dayDateOfKey(oldWn,day);
         const tasks=[];
         let dt=0,dd=0;
-        oldData.tasks[day].forEach(sec=>sec.tasks.forEach(tk=>{
+        oldData.tasks[day].forEach(sec=>window.secShown(sec.sec)&&sec.tasks.forEach(tk=>{
           if(!window.taskActiveOnDate(tk,dateStr))return;   // clients pas encore démarrés : ignorés
           if(tk.m){window.jList(tk).forEach(j=>{dt++;if(oldData.done[tk.id+"_j"+j])dd++;});}
           else{dt++;if(oldData.done[tk.id])dd++;}
@@ -506,7 +523,7 @@ onValue(SREF, snap=>{
         tot+=dt;dn+=dd;
       });
       const pct=tot?Math.round(dn/tot*100):0;
-      set(ref(db,"planning/weeks/"+oldWn), oldData).catch(()=>{});
+      set(ref(db,ROOT+"/weeks/"+oldWn), oldData).catch(()=>{});
       const pk=window.parseWeekKey(oldWn);
       const snap2={wn:pk.n,year:pk.y,label:window.weekLabelOfKey(oldWn),date:new Date().toLocaleDateString('fr-FR'),t:tot,d:dn,pct,days};
       // On relit d'abord l'historique en ligne pour ne jamais l'écraser (appareil neuf / données effacées)
@@ -517,7 +534,7 @@ onValue(SREF, snap=>{
         window.fbSaveHist&&window.fbSaveHist();
       });
       // Vérifier si des données ont été pré-saisies pour cette semaine (S+1 cochées à l'avance)
-      get(ref(db,"planning/future/"+curKey)).then(futureSnap=>{
+      get(ref(db,ROOT+"/future/"+curKey)).then(futureSnap=>{
         const futureData=futureSnap.val();
         let newST;
         if(futureData && futureData.tasks){
@@ -578,8 +595,15 @@ const SM={
   horoscope:{label:"Horoscope",icon:"ti-stars",cls:"si-horo"},
   pasapas:{label:"Pas à Pas",icon:"ti-pencil",cls:"si-pas"}
 };
-const OPERATEURS=["chris","camille","thierry"];
-const OP_LABEL={chris:"Chris",camille:"Camille",thierry:"Thierry"};
+const MODE=window.PLANNING_MODE||"meteo", IS_PERSO=(MODE==="perso");
+// Planning Météo : rubrique Météo seule, 5 personnes. Planning Perso : Couverture + Pas à Pas + tâches importantes, seul.
+const SECS_SHOWN=IS_PERSO?["couverture","pasapas"]:["meteo"];
+const secShown=id=>SECS_SHOWN.includes(id);
+window.secShown=secShown;
+const OPERATEURS=IS_PERSO?[]:["chris","camille","thierry","delphine","bruno"];
+const OP_LABEL={chris:"Chris",camille:"Camille",thierry:"Thierry",delphine:"Delphine",bruno:"Bruno"};
+const OP_LIGHT_G={chris:'#DBEAFE',camille:'#FCE7F3',thierry:'#D1FAE5',delphine:'#EDE9FE',bruno:'#FFEDD5'};
+if(IS_PERSO){const te=document.getElementById("tab-equipe");if(te)te.style.display="none";}
 
 // Nouveaux clients : démarrent le 28 décembre 2026 (invisibles et non comptés avant)
 const START_NEW="2026-12-28";
@@ -730,7 +754,7 @@ window.normalizeState=normalizeState;
 
 // Init état local (Firebase remplace ensuite)
 try{
-  const s=localStorage.getItem("planning_v5");
+  const s=localStorage.getItem("planning_v5"+window.PLANNING_SFX);
   window.ST=s?JSON.parse(s):{tasks:JSON.parse(JSON.stringify(DEF)),done:{},free:{},operateurs:{}};
 }catch(e){window.ST={tasks:JSON.parse(JSON.stringify(DEF)),done:{},free:{},operateurs:{}};}
 if(!window.ST.done)window.ST.done={};
@@ -738,11 +762,11 @@ if(!window.ST.free)window.ST.free={};
 normalizeState(window.ST);
 window.ST_MAIN = window.ST;
 
-try{const h=localStorage.getItem("planning_hist_v5");window.HIST=h?JSON.parse(h):[];}
+try{const h=localStorage.getItem("planning_hist_v5"+window.PLANNING_SFX);window.HIST=h?JSON.parse(h):[];}
 catch(e){window.HIST=[];}
 
-if(!window.fbSave)window.fbSave=function(){try{localStorage.setItem("planning_v5",JSON.stringify(window.ST));}catch(e){}};
-if(!window.fbSaveHist)window.fbSaveHist=function(){try{localStorage.setItem("planning_hist_v5",JSON.stringify(window.HIST));}catch(e){}};
+if(!window.fbSave)window.fbSave=function(){try{localStorage.setItem("planning_v5"+window.PLANNING_SFX,JSON.stringify(window.ST));}catch(e){}};
+if(!window.fbSaveHist)window.fbSaveHist=function(){try{localStorage.setItem("planning_hist_v5"+window.PLANNING_SFX,JSON.stringify(window.HIST));}catch(e){}};
 if(!window.fbSaveNote)window.fbSaveNote=function(){};
 if(!window.fbLoadWeek)window.fbLoadWeek=function(wkey,cb){cb(window.ST);};
 if(!window.fbLoadNote)window.fbLoadNote=function(wkey,cb){cb("");};
@@ -815,7 +839,7 @@ function saveWeekNote(){
 
 function cntDay(day){
   let t=0,d=0;
-  window.ST.tasks[day].forEach(sec=>sec.tasks.forEach(tk=>{
+  window.ST.tasks[day].forEach(sec=>secShown(sec.sec)&&sec.tasks.forEach(tk=>{
     if(!taskActive(tk,day))return;
     if(tk.m){jList(tk).forEach(j=>{t++;if(window.ST.done[tk.id+"_j"+j])d++;});}
     else{t++;if(window.ST.done[tk.id])d++;}
@@ -885,7 +909,7 @@ function archiveAndReset(){
   const{t,d}=cntAll();const days={};
   DAYS.forEach(day=>{
     const tasks=[];
-    window.ST.tasks[day].forEach(sec=>sec.tasks.forEach(tk=>{
+    window.ST.tasks[day].forEach(sec=>secShown(sec.sec)&&sec.tasks.forEach(tk=>{
       if(!taskActive(tk,day))return;
       if(tk.m){tasks.push({n:tk.n+" "+jList(tk).map(j=>"J+"+j).join("/"),done:jList(tk).every(j=>window.ST.done[tk.id+"_j"+j])});}
       else{tasks.push({n:tk.n,done:!!window.ST.done[tk.id]});}
@@ -933,12 +957,12 @@ function opBar(day){
   if(sel.length===2)label="✦ "+OP_LABEL[sel[0]]+" & "+OP_LABEL[sel[1]];
   const cls=sel.length===1?sel[0]:"none";
   const barStyle=sel.length===2
-    ?`background:linear-gradient(135deg,${sel[0]==='chris'?'#DBEAFE':sel[0]==='camille'?'#FCE7F3':'#D1FAE5'} 50%,${sel[1]==='chris'?'#DBEAFE':sel[1]==='camille'?'#FCE7F3':'#D1FAE5'} 50%);border-color:var(--border-md)`
+    ?`background:linear-gradient(135deg,${OP_LIGHT_G[sel[0]]} 50%,${OP_LIGHT_G[sel[1]]} 50%);border-color:var(--border-md)`
     :"";
   return`<div class="op-bar ${cls}" style="${barStyle};flex-wrap:wrap;gap:6px">
     <span class="op-who ${sel.length===1?sel[0]:''}" style="${sel.length===2?'color:var(--text);font-weight:500':''}font-size:12px;flex-shrink:0">${label}</span>
-    <div class="op-btns" style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;flex:1;min-width:0">
-      ${OPERATEURS.map(o=>`<button class="op-btn ${o}${sel.includes(o)?" active":""}" style="flex-shrink:0;padding:4px 8px;font-size:11px" onclick="event.stopPropagation();setOp('${day}','${o}')">${OP_LABEL[o]}</button>`).join("")}
+    <div class="op-btns" style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;flex:1 1 100%;min-width:0">
+      ${OPERATEURS.map(o=>`<button class="op-btn ${o}${sel.includes(o)?" active":""}" style="width:100%;padding:4px 2px;font-size:11px;text-align:center;white-space:nowrap" onclick="event.stopPropagation();setOp('${day}','${o}')">${OP_LABEL[o]}</button>`).join("")}
     </div>
   </div>`;
 }
@@ -1007,9 +1031,9 @@ function setOp(day,op){
 function renderGrid(){
   if(!window.ST||!window.ST.tasks)return;
   const days=viewMode==="jour"?[activeDay]:DAYS;
-  const OP_BG={chris:'#1D4ED8',camille:'#9D174D',thierry:'#065F46'};
-  const OP_LIGHT={chris:'#DBEAFE',camille:'#FCE7F3',thierry:'#D1FAE5'};
-  const OP_DARK_TXT={chris:'#1e3a8a',camille:'#831843',thierry:'#064e3b'};
+  const OP_BG={chris:'#1D4ED8',camille:'#9D174D',thierry:'#065F46',delphine:'#6D28D9',bruno:'#C2410C'};
+  const OP_LIGHT=OP_LIGHT_G;
+  const OP_DARK_TXT={chris:'#1e3a8a',camille:'#831843',thierry:'#064e3b',delphine:'#4c1d95',bruno:'#7c2d12'};
   // Calcul des dates de la semaine affichée
   const baseDate=new Date();
   baseDate.setDate(baseDate.getDate()+weekOffset*7);
@@ -1043,6 +1067,7 @@ function renderGrid(){
       opPills=sel.map(o=>`<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:${isToday?'rgba(255,255,255,0.2)':OP_BG[o]};color:#fff;white-space:nowrap;flex-shrink:0">${OP_LABEL[o]}</span>`).join("");
     }
     const secs=window.ST.tasks[day].map((sec0,si)=>{
+      if(!secShown(sec0.sec))return"";
       const sec={...sec0,tasks:sec0.tasks.filter(tk=>taskActive(tk,day))};   // clients non démarrés masqués
       const isMeteo=sec.sec==="meteo";
       const meta=SM[sec.sec]||{label:sec.sec,icon:"ti-list",cls:"si-meteo"};
@@ -1096,7 +1121,7 @@ function renderGrid(){
           <span class="prog-txt" style="color:${isToday?'rgba(255,255,255,0.7)':'var(--text3)'}">${d}/${t}</span>
         </div>
       </div>
-      <div class="day-body">${secs}${freeZone(day)}</div>
+      <div class="day-body">${secs}${IS_PERSO?freeZone(day):""}</div>
     </div>`;
   }).join("");
 }
@@ -1193,9 +1218,9 @@ function showPlanning(){
 }
 
 /* ---- CONGÉS / ÉQUIPE ---- */
-const OP_COLORS_DARK={chris:'#1D4ED8',camille:'#BE185D',thierry:'#065F46'};
-const OP_COLORS_LIGHT={chris:'#DBEAFE',camille:'#FCE7F3',thierry:'#D1FAE5'};
-const OP_INITIALS={chris:'C',camille:'Ca',thierry:'T'};
+const OP_COLORS_DARK={chris:'#1D4ED8',camille:'#BE185D',thierry:'#065F46',delphine:'#6D28D9',bruno:'#C2410C'};
+const OP_COLORS_LIGHT=OP_LIGHT_G;
+const OP_INITIALS={chris:'C',camille:'Ca',thierry:'T',delphine:'D',bruno:'B'};
 
 function dateToTs(str){return new Date(str).getTime();}
 function tsToStr(ts){const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -1260,8 +1285,8 @@ function renderEquipe(){
   }
 
   const JOURS=['L','M','M','J','V'];
-  const OP_BORDER={chris:'#1D4ED8',camille:'#BE185D',thierry:'#065F46'};
-  const OP_BG_C={chris:'#DBEAFE',camille:'#FCE7F3',thierry:'#D1FAE5'};
+  const OP_BORDER={chris:'#1D4ED8',camille:'#BE185D',thierry:'#065F46',delphine:'#6D28D9',bruno:'#C2410C'};
+  const OP_BG_C=OP_LIGHT_G;
 
   let thead=`<thead>
     <tr>
@@ -1385,7 +1410,7 @@ function opBar(day){
   if(sel.length===2)label="✦ "+OP_LABEL[sel[0]]+" & "+OP_LABEL[sel[1]];
   const cls=sel.length===1?sel[0]:"none";
   const barStyle=sel.length===2
-    ?`background:linear-gradient(135deg,${sel[0]==='chris'?'#DBEAFE':sel[0]==='camille'?'#FCE7F3':'#D1FAE5'} 50%,${sel[1]==='chris'?'#DBEAFE':sel[1]==='camille'?'#FCE7F3':'#D1FAE5'} 50%);border-color:var(--border-md)`
+    ?`background:linear-gradient(135deg,${OP_LIGHT_G[sel[0]]} 50%,${OP_LIGHT_G[sel[1]]} 50%);border-color:var(--border-md)`
     :"";
 
   // Boutons : grisés + barré si absent, avec icône congés
@@ -1395,7 +1420,7 @@ function opBar(day){
     const absentStyle=absent?`opacity:0.4;text-decoration:line-through;cursor:not-allowed;`:``;
     const absentTitle=absent?` title="${OP_LABEL[o]} est en congés ce jour"`:"";
     return`<button class="op-btn ${o}${active?" active":""}"
-      style="flex-shrink:0;padding:4px 8px;font-size:11px;${absentStyle}"
+      style="width:100%;padding:4px 2px;font-size:11px;text-align:center;white-space:nowrap;overflow:hidden;${absentStyle}"
       onclick="event.stopPropagation();${absent?`showAbsentWarning('${o}','${day}')`:`setOp('${day}','${o}')`}"
       ${absentTitle}>${absent?"🏖️ ":""}${OP_LABEL[o]}</button>`;
   }).join("");
@@ -1406,7 +1431,7 @@ function opBar(day){
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;min-width:0">
         <span class="op-who ${sel.length===1?sel[0]:''}" style="${sel.length===2?'color:var(--text);font-weight:500':''}font-size:12px;flex-shrink:0">${label}</span>
       </div>
-      <div class="op-btns" style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0">
+      <div class="op-btns" style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;flex:1 1 100%;min-width:0">
         ${btns}
       </div>
     </div>
@@ -1429,9 +1454,9 @@ function replaceOp(day,oldOp,newOp){
 }
 
 /* ---- Init congés locale ---- */
-try{const c=localStorage.getItem("planning_conges");if(c)window.CONGES=JSON.parse(c);}catch(e){}
+try{const c=localStorage.getItem("planning_conges"+window.PLANNING_SFX);if(c)window.CONGES=JSON.parse(c);}catch(e){}
 if(!window.CONGES)window.CONGES={};
-if(!window.fbSaveConges)window.fbSaveConges=function(){try{localStorage.setItem("planning_conges",JSON.stringify(window.CONGES));}catch(e){}};
+if(!window.fbSaveConges)window.fbSaveConges=function(){try{localStorage.setItem("planning_conges"+window.PLANNING_SFX,JSON.stringify(window.CONGES));}catch(e){}};
 
 /* ---- Patch showPage for equipe ---- */
 const _showPageOrig=window.showPage||function(){};
@@ -1448,12 +1473,12 @@ function nonCoches(day){
   const S=window.ST_MAIN||window.ST;     // l'alerte de 15h concerne toujours la semaine en cours
   if(!S||!S.tasks||!S.tasks[day])return[];
   const r=[];
-  S.tasks[day].forEach(sec=>sec.tasks.forEach(t=>{
+  S.tasks[day].forEach(sec=>secShown(sec.sec)&&sec.tasks.forEach(t=>{
     if(!taskActive(t,day,0))return;
     if(t.m){const mq=jList(t).filter(j=>!S.done[t.id+"_j"+j]);if(mq.length)r.push(t.n);}
     else if(!S.done[t.id])r.push(t.n);
   }));
-  if(S.free&&S.free[day])S.free[day].forEach(t=>{if(!S.done[t.id])r.push("⚠ "+t.n);});
+  if(IS_PERSO&&S.free&&S.free[day])S.free[day].forEach(t=>{if(!S.done[t.id])r.push("⚠ "+t.n);});
   return r;
 }
 function banniere(dayName,non){
@@ -1478,12 +1503,12 @@ async function initAlertes(){
     const dayName=Object.keys(JIDX).find(k=>JIDX[k]===dy);
     if(!dayName)return;
     if(h===15&&m===0){
-      const cle="alerte_"+now.toDateString();
+      const cle="alerte_"+MODE+"_"+now.toDateString();
       if(localStorage.getItem(cle))return;
       localStorage.setItem(cle,"1");
       const non=nonCoches(dayName);if(!non.length)return;
       const msg=non.length===1?"1 tâche non cochée : "+non[0]:non.length+" tâches : "+non.slice(0,3).join(", ");
-      if(notifOk&&swReg){swReg.showNotification("⏰ Planning — "+DLF[dayName]+" 15h",{body:msg,requireInteraction:true,tag:"planning-15h"});}
+      if(notifOk&&swReg){swReg.showNotification("⏰ "+(IS_PERSO?"Perso":"Météo")+" — "+DLF[dayName]+" 15h",{body:msg,requireInteraction:true,tag:"planning-15h-"+MODE});}
       banniere(dayName,non);
     }
   }
@@ -1495,7 +1520,7 @@ async function initAlertes(){
     if(!non.length){alert("Toutes les tâches de "+DLF[dayName]+" sont cochées !");return;}
     banniere(dayName,non);
     if(notifOk&&swReg){const msg=non.length===1?"1 tâche : "+non[0]:non.length+" tâches : "+non.slice(0,3).join(", ");
-      swReg.showNotification("⏰ Planning — "+DLF[dayName]+" 15h",{body:msg,requireInteraction:true,tag:"planning-15h-test"});}
+      swReg.showNotification("⏰ "+(IS_PERSO?"Perso":"Météo")+" — "+DLF[dayName]+" 15h",{body:msg,requireInteraction:true,tag:"planning-15h-test-"+MODE});}
   };
 }
 initAlertes();
