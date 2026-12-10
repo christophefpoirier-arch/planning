@@ -498,9 +498,9 @@ onValue(SREF, snap=>{
         let dt=0,dd=0;
         oldData.tasks[day].forEach(sec=>sec.tasks.forEach(tk=>{
           if(!window.taskActiveOnDate(tk,dateStr))return;   // clients pas encore démarrés : ignorés
-          if(tk.m){[1,2,3].forEach(j=>{dt++;if(oldData.done[tk.id+"_j"+j])dd++;});}
+          if(tk.m){window.jList(tk).forEach(j=>{dt++;if(oldData.done[tk.id+"_j"+j])dd++;});}
           else{dt++;if(oldData.done[tk.id])dd++;}
-          tasks.push({n:tk.n,done:tk.m?[1,2,3].every(j=>oldData.done[tk.id+"_j"+j]):!!oldData.done[tk.id]});
+          tasks.push({n:tk.n,done:tk.m?window.jList(tk).every(j=>oldData.done[tk.id+"_j"+j]):!!oldData.done[tk.id]});
         }));
         days[day]={tasks,done:dd,total:dt};
         tot+=dt;dn+=dd;
@@ -635,8 +635,8 @@ const DEF={
   ],
   vendredi:[
     {sec:"meteo",tasks:[
-      {id:"v1",n:"Libération",b:"a",m:1},{id:"v2",n:"Paris-Normandie",b:"a",m:1},{id:"v3",n:"NRCO",b:"a",m:1},
-      {id:"v4",n:"Nord-Littoral",b:"a",m:1},{id:"v5",n:"Quotidien de la Réunion",b:"a",m:1},{id:"v6",n:"Corse Matin",b:"a",m:1},
+      {id:"v1",n:"Libération",b:"a",m:1,js:[1,3]},{id:"v2",n:"Paris-Normandie",b:"a",m:1,js:[1,3]},{id:"v3",n:"NRCO",b:"a",m:1},
+      {id:"v4",n:"Nord-Littoral",b:"a",m:1},{id:"v5",n:"Quotidien de la Réunion",b:"a",m:1,js:[1,3]},{id:"v6",n:"Corse Matin",b:"a",m:1},
       {id:"v7",n:"Indépendant",b:"a",m:1},{id:"v8",n:"Midi-Libre",b:"a",m:1},{id:"v9",n:"La Provence",b:"a",m:1},
       ...nd("nv",true),
     ]},
@@ -683,6 +683,10 @@ window.fixHist=function(arr){
   });
 };
 
+/* ---- Cases J+ d'une tâche (par défaut J+1, J+2, J+3 ; « js » permet d'en retirer) ---- */
+function jList(tk){return Array.isArray(tk.js)&&tk.js.length?tk.js:[1,2,3];}
+window.jList=jList;
+
 /* ---- Clients avec date de début ---- */
 function taskActiveOnDate(tk,dateStr){return !tk.debut||dateStr>=tk.debut;}
 window.taskActiveOnDate=taskActiveOnDate;
@@ -700,6 +704,10 @@ function normalizeState(st){
     if(!Array.isArray(st.tasks[d]))st.tasks[d]=[];
     st.tasks[d].forEach(sec=>{if(!Array.isArray(sec.tasks))sec.tasks=[];});
   });
+  // Vendredi : pas de J+2 pour Libération, Paris-Normandie et Quotidien de la Réunion
+  st.tasks.vendredi.forEach(sec=>sec.tasks.forEach(t=>{
+    if(/^v[125]$/.test(t.id)&&!t.js){t.js=[1,3];changed=true;}
+  }));
   // Les 3 hebdos du mardi (début 28/12) forment un groupe vert à part
   DAYS.forEach(d=>st.tasks[d].forEach(sec=>sec.tasks.forEach(t=>{
     if(/^nh[123]$/.test(t.id)&&t.grp!=="vert"){t.grp="vert";changed=true;}
@@ -809,7 +817,7 @@ function cntDay(day){
   let t=0,d=0;
   window.ST.tasks[day].forEach(sec=>sec.tasks.forEach(tk=>{
     if(!taskActive(tk,day))return;
-    if(tk.m){[1,2,3].forEach(j=>{t++;if(window.ST.done[tk.id+"_j"+j])d++;});}
+    if(tk.m){jList(tk).forEach(j=>{t++;if(window.ST.done[tk.id+"_j"+j])d++;});}
     else{t++;if(window.ST.done[tk.id])d++;}
   }));
   return{t,d};
@@ -879,7 +887,7 @@ function archiveAndReset(){
     const tasks=[];
     window.ST.tasks[day].forEach(sec=>sec.tasks.forEach(tk=>{
       if(!taskActive(tk,day))return;
-      if(tk.m){tasks.push({n:tk.n+" J+1/J+2/J+3",done:[1,2,3].every(j=>window.ST.done[tk.id+"_j"+j])});}
+      if(tk.m){tasks.push({n:tk.n+" "+jList(tk).map(j=>"J+"+j).join("/"),done:jList(tk).every(j=>window.ST.done[tk.id+"_j"+j])});}
       else{tasks.push({n:tk.n,done:!!window.ST.done[tk.id]});}
     }));
     const c=cntDay(day);days[day]={tasks,done:c.d,total:c.t};
@@ -953,10 +961,10 @@ function freeZone(day){
 
 function taskRow(t,day,si){
   if(t.m){
-    const all=[1,2,3].every(j=>window.ST.done[t.id+"_j"+j]);
+    const all=jList(t).every(j=>window.ST.done[t.id+"_j"+j]);
     return`<div class="multi-row${all?" done":""}">
       <span class="multi-lbl" style="${all?"text-decoration:line-through;color:var(--text3)":""}">${t.n}</span>
-      <div class="multi-checks">${[1,2,3].map(j=>`<div class="jchk-wrap" onclick="toggleJ('${t.id}',${j})">
+      <div class="multi-checks">${jList(t).map(j=>`<div class="jchk-wrap" onclick="toggleJ('${t.id}',${j})">
         <span class="jchk-lbl">J+${j}</span>
         <div class="jchk${window.ST.done[t.id+"_j"+j]?" on":""}"><i class="ti ti-check"></i></div>
       </div>`).join("")}</div>
@@ -1442,7 +1450,7 @@ function nonCoches(day){
   const r=[];
   S.tasks[day].forEach(sec=>sec.tasks.forEach(t=>{
     if(!taskActive(t,day,0))return;
-    if(t.m){const mq=[1,2,3].filter(j=>!S.done[t.id+"_j"+j]);if(mq.length)r.push(t.n);}
+    if(t.m){const mq=jList(t).filter(j=>!S.done[t.id+"_j"+j]);if(mq.length)r.push(t.n);}
     else if(!S.done[t.id])r.push(t.n);
   }));
   if(S.free&&S.free[day])S.free[day].forEach(t=>{if(!S.done[t.id])r.push("⚠ "+t.n);});
