@@ -964,7 +964,7 @@ function taskRow(t,day,si){
     const all=jList(t).every(j=>window.ST.done[t.id+"_j"+j]);
     return`<div class="multi-row${all?" done":""}">
       <span class="multi-lbl" style="${all?"text-decoration:line-through;color:var(--text3)":""}">${t.n}</span>
-      <div class="multi-checks">${jList(t).map(j=>`<div class="jchk-wrap" onclick="toggleJ('${t.id}',${j})">
+      <div class="multi-checks">${[1,2,3].map(j=>!jList(t).includes(j)?`<div class="jchk-wrap" style="visibility:hidden;pointer-events:none"><span class="jchk-lbl">J+${j}</span><div class="jchk"></div></div>`:`<div class="jchk-wrap" onclick="toggleJ('${t.id}',${j})">
         <span class="jchk-lbl">J+${j}</span>
         <div class="jchk${window.ST.done[t.id+"_j"+j]?" on":""}"><i class="ti ti-check"></i></div>
       </div>`).join("")}</div>
