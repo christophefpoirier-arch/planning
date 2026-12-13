@@ -600,7 +600,7 @@ const MODE=window.PLANNING_MODE||"meteo", IS_PERSO=(MODE==="perso");
 const SECS_SHOWN=IS_PERSO?["couverture","pasapas"]:["meteo"];
 const secShown=id=>SECS_SHOWN.includes(id);
 window.secShown=secShown;
-const OPERATEURS=IS_PERSO?[]:["chris","camille","thierry","delphine","bruno"];
+const OPERATEURS=IS_PERSO?[]:["chris","camille","thierry","delphine"];
 const OP_LABEL={chris:"Chris",camille:"Camille",thierry:"Thierry",delphine:"Delphine",bruno:"Bruno"};
 const OP_LIGHT_G={chris:'#DBEAFE',camille:'#FCE7F3',thierry:'#D1FAE5',delphine:'#EDE9FE',bruno:'#FFEDD5'};
 if(IS_PERSO){const te=document.getElementById("tab-equipe");if(te)te.style.display="none";}
@@ -727,6 +727,14 @@ function normalizeState(st){
   DAYS.forEach(d=>{
     if(!Array.isArray(st.tasks[d]))st.tasks[d]=[];
     st.tasks[d].forEach(sec=>{if(!Array.isArray(sec.tasks))sec.tasks=[];});
+  });
+  // Personne retirée du planning (ex. Bruno) : retirée aussi des jours où elle était sélectionnée
+  Object.keys(st.operateurs).forEach(d=>{
+    const l=st.operateurs[d];
+    if(Array.isArray(l)){
+      const k=l.filter(o=>OPERATEURS.includes(o));
+      if(k.length!==l.length){st.operateurs[d]=k.length?k:null;if(!k.length)delete st.operateurs[d];changed=true;}
+    }
   });
   // Vendredi : pas de J+2 pour Libération, Paris-Normandie et Quotidien de la Réunion
   st.tasks.vendredi.forEach(sec=>sec.tasks.forEach(t=>{
