@@ -76,6 +76,18 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 .si-camille{background:linear-gradient(135deg,#BE185D,#EC4899)}
 .si-thierry{background:linear-gradient(135deg,#065F46,#10B981)}
 .sec-name{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text2)}
+.quot-group{border:1.5px solid #86D1A4;border-radius:var(--rs);margin:4px 0;overflow:hidden;background:#F1FAF4}
+.quot-group .task-row,.quot-group .multi-row{border-bottom:0.5px solid #D6EFE0;background:transparent;margin-bottom:0;border-radius:0}
+.quot-group .task-row:last-child,.quot-group .multi-row:last-child{border-bottom:none}
+.quot-group .task-row:hover{background:#E4F5EA}
+.grp-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 6px;padding:6px 8px 5px}
+.grp-head-h{padding:8px 4px 3px}
+.grp-title{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+.grp-q .grp-title{color:#166534}
+.grp-h .grp-title{color:#1E40AF}
+.grp-all{font-size:12px;font-weight:600;border-radius:99px;padding:3px 10px;background:#fff;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:3px}
+.grp-q .grp-all{border:1px solid #86D1A4;color:#166534}
+.grp-h .grp-all{border:1px solid #93C5FD;color:#1E40AF}
 .sub-label{font-size:12px;color:var(--text3);padding:4px 4px 2px;font-style:italic}
 /* OPERATEUR METEO */
 .op-bar{display:flex;align-items:center;flex-wrap:wrap;padding:6px 8px;border-radius:var(--rs);margin-bottom:6px;gap:6px;border:1px solid var(--border);background:var(--surface2);transition:background .25s,border-color .25s;min-width:0;overflow:hidden}
@@ -341,7 +353,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 <nav class="nav">
   <button class="nav-tab active" id="tab-planning" onclick="showPage('planning')"><i class="ti ti-layout-columns"></i> Planning</button>
   <button class="nav-tab" id="tab-historique" onclick="showPage('historique')"><i class="ti ti-history"></i> Historique</button>
-  <button class="nav-tab" id="tab-equipe" onclick="showPage('equipe')"><i class="ti ti-users"></i> Équipe</button>
+  <button class="nav-tab" id="tab-equipe" onclick="showPage('equipe')"><i class="ti ti-users"></i> CONGÉS ÉQUIPE</button>
   <div class="nav-right">
     <span class="week-pill" id="week-pill">—</span>
     <span class="sync-badge sync-ing" id="sync-status"><i class="ti ti-loader spin"></i> Connexion…</span>
@@ -1011,12 +1023,7 @@ function taskRow(t,day,si){
   const badgeCls=t.b==="h"?"b-h":"b-a";
   const destHtml=t.dest?`<span class="task-dest">${t.dest}</span>`:"";
   // Colonne droite fixe : badge (ou espace) + heure (ou espace)
-  const rightHtml=hideBadge
-    ? (t.heure?`<span class="task-heure">${t.heure}</span>`:"")
-    : `<div style="display:flex;align-items:center;gap:3px;flex-shrink:0">
-        <span class="badge ${badgeCls}">${badgeTxt}</span>
-        ${t.heure?`<span class="task-heure">${t.heure}</span>`:`<span style="display:inline-block;min-width:28px"></span>`}
-      </div>`;
+  const rightHtml=t.heure?`<span class="task-heure">${t.heure}</span>`:"";
   return`<div class="task-row${dn?" done":""}" onclick="toggle('${t.id}')" tabindex="0">
     <div class="chk${dn?" on":""}"><i class="ti ti-check"></i></div>
     <div style="flex:1;min-width:0;display:flex;align-items:center;gap:4px;flex-wrap:wrap">
@@ -1025,6 +1032,22 @@ function taskRow(t,day,si){
     ${rightHtml}
     <button class="del-btn" onclick="event.stopPropagation();delTask('${day}',${si},'${t.id}','${t.n.replace(/'/g,"\\'")}')"><i class="ti ti-x"></i></button>
   </div>`;
+}
+
+function grpTasks(day,si,kind){
+  return window.ST.tasks[day][si].tasks.filter(tk=>taskActive(tk,day)&&(kind==="a"?(tk.b==="a"||tk.m):(tk.b==="h"&&!tk.m)));
+}
+function grpKeys(tk){return tk.m?jList(tk).map(j=>tk.id+"_j"+j):[tk.id];}
+function checkGroup(day,si,kind){
+  const keys=[].concat(...grpTasks(day,si,kind).map(grpKeys));
+  const all=keys.length&&keys.every(k=>window.ST.done[k]);
+  keys.forEach(k=>{window.ST.done[k]=!all;});
+  window.fbSave();renderPlanning();
+}
+function grpHead(title,day,si,kind){
+  const keys=[].concat(...grpTasks(day,si,kind).map(grpKeys));
+  const all=keys.length&&keys.every(k=>window.ST.done[k]);
+  return`<div class="grp-head ${kind==="a"?"grp-q":"grp-h"}${kind==="h"?" grp-head-h":""}"><span class="grp-title">${title}</span><button class="grp-all" onclick="event.stopPropagation();checkGroup('${day}',${si},'${kind}')"><i class="ti ${all?"ti-square-off":"ti-checks"}"></i>${all?"Tout décocher":"Tout cocher"}</button></div>`;
 }
 
 function setOp(day,op){
@@ -1084,7 +1107,17 @@ function renderGrid(){
       const hasQ=sec.tasks.some(tk=>tk.b==="a"||tk.m);
       const hasH=sec.tasks.some(tk=>tk.b==="h");
       let rows="";
-      if(hasQ&&hasH){
+      if(isMeteo){
+        const qL=sec.tasks.filter(tk=>tk.b==="a"||tk.m);
+        const hebdoNormal=sec.tasks.filter(tk=>tk.b==="h"&&!tk.m&&!tk.grp);
+        const hebdoEnvoi=sec.tasks.filter(tk=>tk.b==="h"&&!tk.m&&tk.grp==="envoi");
+        const hebdoVert=sec.tasks.filter(tk=>tk.b==="h"&&!tk.m&&tk.grp==="vert");
+        if(qL.length) rows+=`<div class="quot-group">${grpHead("Quotidien",day,si,"a")}${qL.map(tk=>taskRow(tk,day,si)).join("")}</div>`;
+        if(hebdoNormal.length||hebdoEnvoi.length||hebdoVert.length) rows+=grpHead("Hebdomadaire",day,si,"h");
+        if(hebdoNormal.length) rows+=`<div class="hebdo-group">${hebdoNormal.map(tk=>taskRow(tk,day,si)).join("")}</div>`;
+        if(hebdoEnvoi.length) rows+=`<div class="hebdo-group-envoi">${hebdoEnvoi.map(tk=>taskRow(tk,day,si)).join("")}</div>`;
+        if(hebdoVert.length) rows+=`<div class="hebdo-group-vert">${hebdoVert.map(tk=>taskRow(tk,day,si)).join("")}</div>`;
+      }else if(hasQ&&hasH){
         rows+=`<div class="sub-label">Quotidien</div>`+sec.tasks.filter(tk=>tk.b==="a"||tk.m).map(tk=>taskRow(tk,day,si)).join("");
         const hebdoNormal=sec.tasks.filter(tk=>tk.b==="h"&&!tk.grp);
         const hebdoEnvoi=sec.tasks.filter(tk=>tk.b==="h"&&tk.grp==="envoi");
