@@ -76,18 +76,19 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 .si-camille{background:linear-gradient(135deg,#BE185D,#EC4899)}
 .si-thierry{background:linear-gradient(135deg,#065F46,#10B981)}
 .sec-name{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text2)}
-.quot-group{border:1.5px solid #86D1A4;border-radius:var(--rs);margin:4px 0;overflow:hidden;background:#F1FAF4}
-.quot-group .task-row,.quot-group .multi-row{border-bottom:0.5px solid #D6EFE0;background:transparent;margin-bottom:0;border-radius:0}
+.quot-group{border:none;border-radius:var(--rs);margin:4px 0;overflow:hidden;background:#F6FCF8}
+.quot-group .task-row,.quot-group .multi-row{border-bottom:0.5px solid #E1F3E7;background:transparent;margin-bottom:0;border-radius:0}
 .quot-group .task-row:last-child,.quot-group .multi-row:last-child{border-bottom:none}
 .quot-group .task-row:hover{background:#E4F5EA}
 .grp-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 6px;padding:6px 8px 5px}
 .grp-head-h{padding:8px 4px 3px}
-.grp-title{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+.grp-title{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
 .grp-q .grp-title{color:#166534}
 .grp-h .grp-title{color:#1E40AF}
 .grp-all{font-size:12px;font-weight:600;border-radius:99px;padding:3px 10px;background:#fff;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:3px}
 .grp-q .grp-all{border:1px solid #86D1A4;color:#166534}
 .grp-h .grp-all{border:1px solid #93C5FD;color:#1E40AF}
+.page-title{font-size:30px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text);padding:2px 20px 0;margin:0}
 .sub-label{font-size:12px;color:var(--text3);padding:4px 4px 2px;font-style:italic}
 /* OPERATEUR METEO */
 .op-bar{display:flex;align-items:center;flex-wrap:wrap;padding:6px 8px;border-radius:var(--rs);margin-bottom:6px;gap:6px;border:1px solid var(--border);background:var(--surface2);transition:background .25s,border-color .25s;min-width:0;overflow:hidden}
@@ -110,7 +111,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 .task-row:hover{background:var(--surface2)}
 .task-row.done{opacity:.45}
 .task-row.done .task-lbl{text-decoration:line-through;color:var(--text3)}
-.chk{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--border-md);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;transition:all .15s}
+.chk{background:#fff;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--border-md);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;transition:all .15s}
 .chk.on{background:var(--green);border-color:var(--green)}
 .chk i{font-size:11px;color:#fff;opacity:0;transition:opacity .12s}
 .chk.on i{opacity:1}
@@ -129,7 +130,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 .multi-checks{display:flex;gap:5px;flex-shrink:0}
 .jchk-wrap{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
 .jchk-lbl{font-size:11px;font-family:'DM Mono',monospace;color:var(--text3)}
-.jchk{width:17px;height:17px;border-radius:4px;border:1.5px solid var(--border-md);display:flex;align-items:center;justify-content:center;transition:all .15s}
+.jchk{background:#fff;width:17px;height:17px;border-radius:4px;border:1.5px solid var(--border-md);display:flex;align-items:center;justify-content:center;transition:all .15s}
 .jchk.on{background:var(--green);border-color:var(--green)}
 .jchk i{font-size:10px;color:#fff;opacity:0;transition:opacity .12s}
 .jchk.on i{opacity:1}
@@ -150,7 +151,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 .free-task-row:hover{background:var(--surface2)}
 .free-task-row.done{opacity:.45}
 .free-task-row.done .free-task-lbl{text-decoration:line-through;color:var(--text3)}
-.free-chk{width:18px;height:18px;border-radius:4px;border:1.5px solid #E11D48;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;transition:all .15s}
+.free-chk{background:#fff;width:18px;height:18px;border-radius:4px;border:1.5px solid #E11D48;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;transition:all .15s}
 .free-chk.on{background:#E11D48;border-color:#E11D48}
 .free-chk i{font-size:11px;color:#fff;opacity:0;transition:opacity .12s}
 .free-chk.on i{opacity:1}
@@ -232,7 +233,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 .hebdo-group .task-row{border-bottom:0.5px solid var(--border)}
 .hebdo-group .task-row:last-child{border-bottom:none}
 /* Groupe envoi — fond pastel bleu très clair */
-.hebdo-group-envoi{border:1px solid #DBEAFE;border-radius:var(--rs);margin:4px 0;overflow:hidden;background:#F5F9FF}
+.hebdo-group-envoi{border:none;border-radius:var(--rs);margin:4px 0;overflow:hidden;background:#F5F9FF}
 .hebdo-group-envoi .task-row{border-bottom:0.5px solid #E8F0FE;background:transparent}
 .hebdo-group-envoi .task-row:last-child{border-bottom:none}
 .hebdo-group-envoi .task-row:hover{background:#EBF3FF}
@@ -364,6 +365,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 
 <div class="page active" id="page-planning">
   <div class="stats-bar" id="stats-bar"></div>
+  <h1 class="page-title" id="page-title">MÉTÉO</h1>
   <div class="view-bar">
     <div class="view-toggle">
       <button class="vtbtn active" id="vt-semaine" onclick="setView('semaine')"><i class="ti ti-layout-columns"></i> Semaine</button>
@@ -615,7 +617,7 @@ window.secShown=secShown;
 const OPERATEURS=IS_PERSO?[]:["chris","camille","thierry","delphine"];
 const OP_LABEL={chris:"Chris",camille:"Camille",thierry:"Thierry",delphine:"Delphine",bruno:"Bruno"};
 const OP_LIGHT_G={chris:'#DBEAFE',camille:'#FCE7F3',thierry:'#D1FAE5',delphine:'#EDE9FE',bruno:'#FFEDD5'};
-if(IS_PERSO){const te=document.getElementById("tab-equipe");if(te)te.style.display="none";}
+if(IS_PERSO){const te=document.getElementById("tab-equipe");if(te)te.style.display="none";const pt=document.getElementById("page-title");if(pt)pt.style.display="none";}
 
 // Nouveaux clients : démarrent le 28 décembre 2026 (invisibles et non comptés avant)
 const START_NEW="2026-12-28";
@@ -1084,19 +1086,17 @@ function renderGrid(){
     const op=(window.ST.operateurs&&window.ST.operateurs[day])||null;
     const sel=Array.isArray(op)?op:(op?[op]:[]);
     let headBg, headBorder, headTxtColor, progFillColor;
-    if(isToday){
-      headBg="#1a1a18"; headBorder="#1a1a18"; headTxtColor="#ffffff"; progFillColor="#ffffff";
-    } else if(sel.length===2){
-      headBg=`linear-gradient(90deg,${OP_LIGHT[sel[0]]} 50%,${OP_LIGHT[sel[1]]} 50%)`;
-      headBorder="#d1d5db"; headTxtColor="#111827"; progFillColor="var(--green)";
+    headTxtColor="#ffffff"; progFillColor="#ffffff";
+    if(sel.length===2){
+      headBg=`linear-gradient(90deg,${OP_BG[sel[0]]} 50%,${OP_BG[sel[1]]} 50%)`; headBorder=OP_BG[sel[1]];
     } else if(sel.length===1){
-      headBg=OP_LIGHT[sel[0]]; headBorder=OP_LIGHT[sel[0]]; headTxtColor=OP_DARK_TXT[sel[0]]; progFillColor=OP_BG[sel[0]];
+      headBg=OP_BG[sel[0]]; headBorder=OP_BG[sel[0]];
     } else {
-      headBg="var(--surface2)"; headBorder="var(--border)"; headTxtColor="var(--text)"; progFillColor="var(--green)";
+      headBg="#1F3D36"; headBorder="#1F3D36";
     }
     let opPills="";
     if(sel.length>0){
-      opPills=sel.map(o=>`<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:${isToday?'rgba(255,255,255,0.2)':OP_BG[o]};color:#fff;white-space:nowrap;flex-shrink:0">${OP_LABEL[o]}</span>`).join("");
+      opPills=sel.map(o=>`<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,0.22);color:#fff;white-space:nowrap;flex-shrink:0">${OP_LABEL[o]}</span>`).join("");
     }
     const secs=window.ST.tasks[day].map((sec0,si)=>{
       if(!secShown(sec0.sec))return"";
@@ -1136,7 +1136,7 @@ function renderGrid(){
       }else{
         rows=sec.tasks.map(tk=>taskRow(tk,day,si)).join("");
       }      // Pas d'étiquette au niveau du titre de section
-      return`<div class="sec-header"><div class="sec-icon ${iconCls}"><i class="ti ${meta.icon}"></i></div><span class="sec-name">${meta.label}</span></div>
+      return`${isMeteo?"":`<div class="sec-header"><div class="sec-icon ${iconCls}"><i class="ti ${meta.icon}"></i></div><span class="sec-name">${meta.label}</span></div>`}
       ${isMeteo?opBar(day):""}
       ${rows}
       <div class="add-row">
@@ -1150,17 +1150,17 @@ function renderGrid(){
         <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:4px">
           <div>
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-              <span style="font-size:16px;font-weight:500;color:${headTxtColor};flex-shrink:0">${DLF[day]}</span>
+              <span style="font-size:26px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:${headTxtColor};flex-shrink:0">${DLF[day]}</span>
               ${isToday?`<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,0.2);color:#fff;flex-shrink:0">Aujourd'hui</span>`:''}
               ${opPills}
             </div>
             <div style="font-size:13px;font-weight:700;color:${headTxtColor};margin-top:2px;font-family:'DM Mono',monospace">${DAY_DATES[day]}</div>
           </div>
-          <span style="font-size:16px;font-weight:700;flex-shrink:0;color:${isToday?'#fff':pct===100?'var(--green)':pct>=50?'var(--amber)':'var(--red)'}">${pct}%</span>
+          <span style="font-size:16px;font-weight:700;flex-shrink:0;color:${pct===100?'#6EE7B7':pct>=50?'#FCD34D':'#FCA5A5'}">${pct}%</span>
         </div>
         <div class="day-prog" style="margin-top:6px">
-          <div class="prog-bg"><div class="prog-fill" style="width:${pct}%;background:${progFillColor}"></div></div>
-          <span class="prog-txt" style="color:${isToday?'rgba(255,255,255,0.7)':'var(--text3)'}">${d}/${t}</span>
+          <div class="prog-bg" style="background:rgba(255,255,255,0.25)"><div class="prog-fill" style="width:${pct}%;background:${progFillColor}"></div></div>
+          <span class="prog-txt" style="color:rgba(255,255,255,0.8)">${d}/${t}</span>
         </div>
       </div>
       <div class="day-body">${secs}${IS_PERSO?freeZone(day):""}</div>
