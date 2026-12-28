@@ -673,11 +673,11 @@ const nd=(p,m)=>NEW_DAILY.map((n,i)=>({id:p+(i+1),n,b:"a",...(m?{m:1}:{}),debut:
 
 const SUBS={
   "TVPI":[
-    {n:"Cartes Température Matin J+1",fmt:"PNG"},
-    {n:"Cartes Prévision Matin J+1",fmt:"PNG"},
-    {n:"Cartes Température après-midi J+1",fmt:"PNG"},
-    {n:"Cartes Prévision après-midi J+1",fmt:"PNG"},
-    {n:"Carte J+2 à J+7",fmt:"PNG"}],
+    {n:"Cartes Température Matin J+1",fmt:"JPG"},
+    {n:"Cartes Prévision Matin J+1",fmt:"JPG"},
+    {n:"Cartes Température après-midi J+1",fmt:"JPG"},
+    {n:"Cartes Prévision après-midi J+1",fmt:"JPG"},
+    {n:"Carte J+2 à J+7",fmt:"JPG"}],
   "TV7":[
     {n:"Carte prévisions après-midi jour J",fmt:"JPG"},
     {n:"Carte températures après-midi jour J",fmt:"JPG"},
@@ -836,6 +836,7 @@ function normalizeState(st){
   DAYS.forEach(d=>st.tasks[d].forEach(sec=>sec.tasks.forEach(t=>{
     if(SUBH[t.n]&&t.b==="a"&&t.heure!==SUBH[t.n]){t.heure=SUBH[t.n];changed=true;}
     if(SUBS[t.n]&&t.b==="a"&&!t.sub){t.sub=SUBS[t.n].map((x,i)=>({id:t.id+"_s"+(i+1),...x}));changed=true;}
+    if(SUBS[t.n]&&t.sub)t.sub.forEach(x=>{const m=SUBS[t.n].find(y=>y.n===x.n);if(m&&x.fmt!==m.fmt){x.fmt=m.fmt;changed=true;}});
   })));
   if((st.mig||0)<2){
     const onlyCL=st.mig===1; // migration 2 : seulement La Charente Libre
