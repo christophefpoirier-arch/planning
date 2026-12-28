@@ -985,14 +985,14 @@ function toggleFree(id){window.ST.done[id]=!window.ST.done[id];window.fbSave();r
 
 function setOp(day, op){
   if(!window.ST.operateurs) window.ST.operateurs={};
-  // Multi-sélection max 2 pour tous les jours
+  // Multi-sélection max 3 pour tous les jours
   let sel = window.ST.operateurs[day];
   sel = Array.isArray(sel) ? sel : (sel ? [sel] : []);
   if(sel.includes(op)){
     sel = sel.filter(s=>s!==op);
   } else {
-    if(sel.length < 2) sel = [...sel, op];
-    else sel = [sel[1], op];
+    if(sel.length < 3) sel = [...sel, op];
+    else sel = [sel[1], sel[2], op];
   }
   window.ST.operateurs[day] = sel.length ? sel : null;
   window.fbSave(); renderPlanning();
@@ -1085,13 +1085,13 @@ function opBar(day){
   const sel=Array.isArray(op)?op:(op?[op]:[]);
   let label="Qui fait la météo ?";
   if(sel.length===1)label="✦ "+OP_LABEL[sel[0]];
-  if(sel.length===2)label="✦ "+OP_LABEL[sel[0]]+" & "+OP_LABEL[sel[1]];
+  if(sel.length>=2)label="✦ "+sel.map(o=>OP_LABEL[o]).join(", ").replace(/, ([^,]*)$/," & $1");
   const cls=sel.length===1?sel[0]:"none";
-  const barStyle=sel.length===2
-    ?`background:linear-gradient(135deg,${OP_LIGHT_G[sel[0]]} 50%,${OP_LIGHT_G[sel[1]]} 50%);border-color:var(--border-md)`
+  const barStyle=sel.length>=2
+    ?`background:linear-gradient(135deg,${sel.map((o,i)=>OP_LIGHT_G[o]+" "+(i*100/sel.length).toFixed(1)+"% "+((i+1)*100/sel.length).toFixed(1)+"%").join(",")});border-color:var(--border-md)`
     :"";
   return`<div class="op-bar ${cls}" style="${barStyle};flex-wrap:wrap;gap:6px">
-    <span class="op-who ${sel.length===1?sel[0]:''}" style="${sel.length===2?'color:var(--text);font-weight:500':''}font-size:12px;flex-shrink:0">${label}</span>
+    <span class="op-who ${sel.length===1?sel[0]:''}" style="${sel.length>=2?'color:var(--text);font-weight:500':''}font-size:12px;flex-shrink:0">${label}</span>
     <div class="op-btns" style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;flex:1 1 100%;min-width:0">
       ${OPERATEURS.map(o=>`<button class="op-btn ${o}${sel.includes(o)?" active":""}" style="width:100%;padding:4px 2px;font-size:11px;text-align:center;white-space:nowrap" onclick="event.stopPropagation();setOp('${day}','${o}')">${OP_LABEL[o]}</button>`).join("")}
     </div>
@@ -1257,7 +1257,7 @@ function setOp(day,op){
   let sel=window.ST.operateurs[day];
   sel=Array.isArray(sel)?sel:(sel?[sel]:[]);
   if(sel.includes(op)){sel=sel.filter(s=>s!==op);}
-  else{if(sel.length<2)sel=[...sel,op];else sel=[sel[1],op];}
+  else{if(sel.length<3)sel=[...sel,op];else sel=[sel[1],sel[2],op];}
   window.ST.operateurs[day]=sel.length?sel:null;
   window.fbSave();renderPlanning();
 }
@@ -1287,8 +1287,8 @@ function renderGrid(){
     const sel=Array.isArray(op)?op:(op?[op]:[]);
     let headBg, headBorder, headTxtColor, progFillColor;
     headTxtColor="#ffffff"; progFillColor="#ffffff";
-    if(sel.length===2){
-      headBg=`linear-gradient(90deg,${OP_BG[sel[0]]} 50%,${OP_BG[sel[1]]} 50%)`; headBorder=OP_BG[sel[1]];
+    if(sel.length>=2){
+      headBg=`linear-gradient(90deg,${sel.map((o,i)=>OP_BG[o]+" "+(i*100/sel.length).toFixed(1)+"% "+((i+1)*100/sel.length).toFixed(1)+"%").join(",")})`; headBorder=OP_BG[sel[sel.length-1]];
     } else if(sel.length===1){
       headBg=OP_BG[sel[0]]; headBorder=OP_BG[sel[0]];
     } else {
@@ -1649,10 +1649,10 @@ function opBar(day){
 
   let label="Qui fait la météo ?";
   if(sel.length===1)label="✦ "+OP_LABEL[sel[0]];
-  if(sel.length===2)label="✦ "+OP_LABEL[sel[0]]+" & "+OP_LABEL[sel[1]];
+  if(sel.length>=2)label="✦ "+sel.map(o=>OP_LABEL[o]).join(", ").replace(/, ([^,]*)$/," & $1");
   const cls=sel.length===1?sel[0]:"none";
-  const barStyle=sel.length===2
-    ?`background:linear-gradient(135deg,${OP_LIGHT_G[sel[0]]} 50%,${OP_LIGHT_G[sel[1]]} 50%);border-color:var(--border-md)`
+  const barStyle=sel.length>=2
+    ?`background:linear-gradient(135deg,${sel.map((o,i)=>OP_LIGHT_G[o]+" "+(i*100/sel.length).toFixed(1)+"% "+((i+1)*100/sel.length).toFixed(1)+"%").join(",")});border-color:var(--border-md)`
     :"";
 
   // Boutons : grisés + barré si absent, avec icône congés
@@ -1671,7 +1671,7 @@ function opBar(day){
     ${alertHtml}
     <div class="op-bar ${cls}" style="${barStyle};flex-wrap:wrap;gap:6px">
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;min-width:0">
-        <span class="op-who ${sel.length===1?sel[0]:''}" style="${sel.length===2?'color:var(--text);font-weight:500':''}font-size:12px;flex-shrink:0">${label}</span>
+        <span class="op-who ${sel.length===1?sel[0]:''}" style="${sel.length>=2?'color:var(--text);font-weight:500':''}font-size:12px;flex-shrink:0">${label}</span>
       </div>
       <div class="op-btns" style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;flex:1 1 100%;min-width:0">
         ${btns}
