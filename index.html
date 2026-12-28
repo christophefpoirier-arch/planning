@@ -238,7 +238,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 .task-row.off .task-lbl::after,.multi-row.off .multi-lbl::after{content:" · vacances";font-size:11px;font-style:italic;text-decoration:none;display:inline-block;color:#B45309}
 .task-row.off .off-btn,.multi-row.off .off-btn{opacity:1}
 .m-heure{text-align:right;font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;font-style:italic;flex-shrink:0}
-.sub-tgl{background:none;border:none;cursor:pointer;color:var(--text2);display:flex;align-items:center;gap:3px;padding:2px 4px;border-radius:6px;font-size:11px;font-family:'DM Mono',monospace;font-style:italic;color:var(--text3);flex-shrink:0}
+.sub-tgl{margin-left:2px;vertical-align:middle;background:none;border:none;cursor:pointer;color:var(--text2);display:flex;align-items:center;gap:3px;padding:2px 4px;border-radius:6px;font-size:11px;font-family:'DM Mono',monospace;font-style:italic;color:var(--text3);flex-shrink:0}
 .sub-tgl:hover{background:rgba(0,0,0,.06)}
 .sub-tgl i{font-size:14px;transition:transform .15s}
 .sub-tgl.open i{transform:rotate(180deg)}
@@ -337,14 +337,13 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 .cal-day-cell.absent-start-delphine{border-left:3px solid #6D28D9}
 .cal-day-cell.absent-start-bruno{border-left:3px solid #C2410C}
 /* Vendredi : colonnes fixes (nom | heure | cases J+ | boutons) pour que les cases soient toujours alignées */
-.multi-row{display:grid;grid-template-columns:minmax(0,1fr) 34px 62px 20px;gap:0 4px;align-items:center}
+.multi-row{display:grid;grid-template-columns:minmax(0,1fr) 46px 62px 20px;gap:0 4px;align-items:center}
 .multi-row .multi-lbl{grid-column:1;grid-row:1/span 3;min-width:0;overflow-wrap:anywhere;font-size:15px}
-.multi-row .m-heure{grid-column:2;grid-row:1/span 3;min-width:0;white-space:nowrap}
+.multi-row .m-heure{grid-column:2;grid-row:1/span 3;min-width:0;white-space:nowrap;padding-right:10px}
 .multi-row .multi-checks{grid-column:3;grid-row:1/span 3}
 .multi-row .off-btn{grid-column:4;grid-row:1}
-.multi-row .sub-tgl{grid-column:4;grid-row:2}
 .multi-row .multi-del{grid-column:4;grid-row:3}
-.multi-row .off-btn,.multi-row .sub-tgl,.multi-row .multi-del{width:20px;height:16px;padding:0;justify-content:center;align-items:center}
+.multi-row .off-btn,.multi-row .multi-del{width:20px;height:16px;padding:0;justify-content:center;align-items:center}
 </style>
 </head>
 <body>
@@ -1109,7 +1108,7 @@ function findTask(id){let r=null;DAYS.forEach(d=>window.ST.tasks[d].forEach(sec=
 function tglHtml(t){
   if(!t.sub||!t.sub.length)return"";
   const o=!!window.SUBOPEN[t.id];const n=t.sub.filter(x=>window.ST.done[x.id]).length;
-  return`<button class="sub-tgl${o?" open":""}${t.m?" mcol":""}" title="Afficher / masquer le détail" onclick="event.stopPropagation();toggleSubOpen('${t.id}')">${t.m?"":(t.heure||"")}<i class="ti ti-chevron-down"></i></button>`;
+  return`<button class="sub-tgl${o?" open":""}${t.m?" mcol":""}" title="Afficher / masquer le détail" onclick="event.stopPropagation();toggleSubOpen('${t.id}')"><i class="ti ti-chevron-down"></i></button>`;
 }
 function subHtml(t){
   if(!t.sub||!t.sub.length||!window.SUBOPEN[t.id])return"";
@@ -1126,7 +1125,10 @@ function taskRow(t,day,si){
   if(t.m){h=h.replace('<div class="multi-checks">',`<span class="m-heure">${t.heure||""}</span><div class="multi-checks">`);}
   if(off)return h;
   const g=tglHtml(t);
-  if(g){const i=h.search(/<button class="(del-btn|multi-del)"/);if(i>0)h=h.slice(0,i)+g+h.slice(i);}
+  if(g){
+    if(t.m)h=h.replace(/(<span class="multi-lbl"[^>]*>[^<]*)(<\/span>)/,`$1${g}$2`);
+    else h=h.replace(/(<span class="task-lbl">[^<]*<\/span>)/,`$1${g}`);
+  }
   return h+subHtml(t);
 }
 function taskRow0(t,day,si){
@@ -1148,7 +1150,7 @@ function taskRow0(t,day,si){
   const badgeCls=t.b==="h"?"b-h":"b-a";
   const destHtml=t.dest?`<span class="task-dest">${t.dest}</span>`:"";
   // Colonne droite fixe : badge (ou espace) + heure (ou espace)
-  const rightHtml=(t.heure&&!t.sub)?`<span class="task-heure">${t.heure}</span>`:"";
+  const rightHtml=t.heure?`<span class="task-heure">${t.heure}</span>`:"";
   return`<div class="task-row${dn?" done":""}" onclick="toggle('${t.id}')" tabindex="0">
     <div class="chk${dn?" on":""}"><i class="ti ti-check"></i></div>
     <div style="flex:1;min-width:0;display:flex;align-items:center;gap:4px;flex-wrap:wrap">
