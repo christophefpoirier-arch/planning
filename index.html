@@ -227,6 +227,31 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 .spin{animation:spin 1s linear infinite;display:inline-block}
 /* Étiquettes destinataire et heure */
 .task-dest{font-size:13px;font-weight:600;color:var(--amber);flex-shrink:0;font-style:italic;margin-left:4px}
+.off-btn{background:none;border:none;cursor:pointer;color:var(--text3);padding:2px 3px;border-radius:6px;display:flex;align-items:center;flex-shrink:0;opacity:0;font-size:14px}
+.task-row:hover .off-btn,.multi-row:hover .off-btn,.off-btn.on{opacity:1}
+.off-btn.on{color:#B45309}
+.off-btn:hover{background:rgba(0,0,0,.06)}
+@media(pointer:coarse){.off-btn{opacity:1}}
+.task-row.off,.multi-row.off{opacity:.55;cursor:default}
+.task-row.off .chk,.multi-row.off .multi-checks{visibility:hidden}
+.task-row.off .task-lbl,.multi-row.off .multi-lbl{text-decoration:line-through;color:var(--text3)}
+.task-row.off .task-lbl::after,.multi-row.off .multi-lbl::after{content:" · vacances";font-size:11px;font-style:italic;text-decoration:none;display:inline-block;color:#B45309}
+.task-row.off .off-btn,.multi-row.off .off-btn{opacity:1}
+.sub-tgl{background:none;border:none;cursor:pointer;color:var(--text2);display:flex;align-items:center;gap:3px;padding:2px 4px;border-radius:6px;font-size:11px;font-family:'DM Mono',monospace;font-style:italic;color:var(--text3);flex-shrink:0}
+.sub-tgl:hover{background:rgba(0,0,0,.06)}
+.sub-tgl i{font-size:14px;transition:transform .15s}
+.sub-tgl.open i{transform:rotate(180deg)}
+.sub-list{padding:0 8px 6px 34px}
+.sub-row{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 7px;padding:4px 2px;cursor:pointer}
+.sub-chk{background:#fff;width:15px;height:15px;border-radius:4px;border:1.5px solid var(--border-md);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+.sub-chk.on{background:var(--green);border-color:var(--green)}
+.sub-chk i{font-size:10px;color:#fff;opacity:0}
+.sub-chk.on i{opacity:1}
+.sub-lbl{font-size:14px;color:var(--text2);line-height:1.25;flex:1;min-width:0;padding-top:0}
+.sub-row.done .sub-lbl{text-decoration:line-through;color:var(--text3)}
+.sub-meta{width:100%;padding-left:22px;margin-top:1px;font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;font-style:italic;flex-shrink:0;white-space:nowrap}
+.quot-group .sub-list{border-bottom:0.5px solid #E1F3E7}
+.quot-group .sub-list:last-child{border-bottom:none}
 .task-heure{font-size:11px;color:var(--text3);flex-shrink:0;font-family:'DM Mono',monospace;font-style:italic;margin-left:3px}
 .task-right{display:flex;align-items:center;gap:3px;flex-shrink:0;min-width:90px;justify-content:flex-end}
 /* Groupe hebdo encadré standard */
@@ -529,7 +554,7 @@ onValue(SREF, snap=>{
         const tasks=[];
         let dt=0,dd=0;
         oldData.tasks[day].forEach(sec=>window.secShown(sec.sec)&&sec.tasks.forEach(tk=>{
-          if(!window.taskActiveOnDate(tk,dateStr))return;   // clients pas encore démarrés : ignorés
+          if(!window.taskActiveOnDate(tk,dateStr)||window.isOffS(oldData,tk,day))return;   // pas démarrés ou en vacances : ignorés
           if(tk.m){window.jList(tk).forEach(j=>{dt++;if(oldData.done[tk.id+"_j"+j])dd++;});}
           else{dt++;if(oldData.done[tk.id])dd++;}
           tasks.push({n:tk.n,done:tk.m?window.jList(tk).every(j=>oldData.done[tk.id+"_j"+j]):!!oldData.done[tk.id]});
@@ -625,6 +650,23 @@ const START_NEW="2026-12-28";
 const NEW_DAILY=["Sud-Ouest","L'Éclair des Pyrénées","Dordogne","TVPI","TV7","La Dépêche du Midi","Le Petit Bleu","Nouvelle République des Pyrénées","La Charente Libre"];
 const nd=(p,m)=>NEW_DAILY.map((n,i)=>({id:p+(i+1),n,b:"a",...(m?{m:1}:{}),debut:START_NEW}));
 
+const SUBS={
+  "TVPI":[
+    {n:"Cartes Température Matin J+1",fmt:"PNG"},
+    {n:"Cartes Prévision Matin J+1",fmt:"PNG"},
+    {n:"Cartes Température après-midi J+1",fmt:"PNG"},
+    {n:"Cartes Prévision après-midi J+1",fmt:"PNG"},
+    {n:"Carte J+2 à J+7",fmt:"PNG"}],
+  "TV7":[
+    {n:"Carte prévisions après-midi jour J",fmt:"JPG"},
+    {n:"Carte températures après-midi jour J",fmt:"JPG"},
+    {n:"Carte prévisions matin J+1",fmt:"JPG"},
+    {n:"Carte températures matin J+1",fmt:"JPG"},
+    {n:"Carte prévisions après-midi J+1",fmt:"JPG"},
+    {n:"Carte températures après-midi J+1",fmt:"JPG"},
+    {n:"Éphéméride J+1",fmt:"PNG"}]
+};
+const SUBH={"TVPI":"10-11h","TV7":"11h"};
 const DEF={
   lundi:[
     {sec:"meteo",tasks:[
@@ -759,6 +801,11 @@ function normalizeState(st){
   DAYS.forEach(d=>st.tasks[d].forEach(sec=>sec.tasks.forEach(t=>{
     if(/^nh[123]$/.test(t.id)&&t.grp!=="vert"){t.grp="vert";changed=true;}
   })));
+  // Sous-listes TVPI / TV7 (ajoutées si absentes)
+  DAYS.forEach(d=>st.tasks[d].forEach(sec=>sec.tasks.forEach(t=>{
+    if(SUBH[t.n]&&t.b==="a"&&t.heure!==SUBH[t.n]){t.heure=SUBH[t.n];changed=true;}
+    if(SUBS[t.n]&&t.b==="a"&&!t.sub){t.sub=SUBS[t.n].map((x,i)=>({id:t.id+"_s"+(i+1),...x}));changed=true;}
+  })));
   if((st.mig||0)<2){
     const onlyCL=st.mig===1; // migration 2 : seulement La Charente Libre
     // Migration 1 : nouveaux clients (début 28/12). Ajoutés une seule fois : si tu en supprimes un, il ne revient pas.
@@ -864,7 +911,7 @@ function saveWeekNote(){
 function cntDay(day){
   let t=0,d=0;
   window.ST.tasks[day].forEach(sec=>secShown(sec.sec)&&sec.tasks.forEach(tk=>{
-    if(!taskActive(tk,day))return;
+    if(!taskActive(tk,day)||isOffT(tk,day))return;
     if(tk.m){jList(tk).forEach(j=>{t++;if(window.ST.done[tk.id+"_j"+j])d++;});}
     else{t++;if(window.ST.done[tk.id])d++;}
   }));
@@ -872,8 +919,26 @@ function cntDay(day){
 }
 function cntAll(){let t=0,d=0;DAYS.forEach(dy=>{const c=cntDay(dy);t+=c.t;d+=c.d;});return{t,d};}
 
-function toggle(id){window.ST.done[id]=!window.ST.done[id];window.fbSave();renderPlanning();}
-function toggleJ(id,j){const k=id+"_j"+j;window.ST.done[k]=!window.ST.done[k];window.fbSave();renderPlanning();}
+function toggle(id){
+  const v=!window.ST.done[id];window.ST.done[id]=v;
+  const t=findTask(id);
+  if(t&&t.sub)t.sub.forEach(x=>{window.ST.done[x.id]=v;});
+  window.fbSave();renderPlanning();
+}
+function toggleSub(pid,sid){
+  window.ST.done[sid]=!window.ST.done[sid];
+  // parent auto-coché quand tous les sous-éléments sont cochés (hors vendredi à J+)
+  DAYS.forEach(d=>window.ST.tasks[d].forEach(sec=>sec.tasks.forEach(t=>{
+    if(t.id===pid&&!t.m&&t.sub){window.ST.done[pid]=t.sub.every(x=>window.ST.done[x.id]);}
+  })));
+  window.fbSave();renderPlanning();
+}
+function toggleJ(id,j){
+  const k=id+"_j"+j;window.ST.done[k]=!window.ST.done[k];
+  const t=findTask(id);
+  if(t&&t.sub){const all=jList(t).every(jj=>window.ST.done[id+"_j"+jj]);t.sub.forEach(x=>{window.ST.done[x.id]=all;});}
+  window.fbSave();renderPlanning();
+}
 function toggleFree(id){window.ST.done[id]=!window.ST.done[id];window.fbSave();renderPlanning();}
 
 function setOp(day, op){
@@ -934,7 +999,7 @@ function archiveAndReset(){
   DAYS.forEach(day=>{
     const tasks=[];
     window.ST.tasks[day].forEach(sec=>secShown(sec.sec)&&sec.tasks.forEach(tk=>{
-      if(!taskActive(tk,day))return;
+      if(!taskActive(tk,day)||isOffT(tk,day))return;
       if(tk.m){tasks.push({n:tk.n+" "+jList(tk).map(j=>"J+"+j).join("/"),done:jList(tk).every(j=>window.ST.done[tk.id+"_j"+j])});}
       else{tasks.push({n:tk.n,done:!!window.ST.done[tk.id]});}
     }));
@@ -1007,7 +1072,47 @@ function freeZone(day){
   </div>`;
 }
 
+window.SUBOPEN={};try{window.SUBOPEN=JSON.parse(localStorage.getItem("planning_subopen"+window.PLANNING_SFX)||"{}");}catch(e){}
+function isOffS(S,t,day){return !!(S&&S.off&&(S.off[day+"|"+t.n]||S.off[t.n]));}
+function isOffT(t,day){return isOffS(window.ST,t,day);}
+window.isOffS=isOffS;
+function toggleOff(name,day){
+  if(!window.ST.off)window.ST.off={};
+  const o=window.ST.off;
+  if(o[name]){delete o[name];DAYS.forEach(d=>{if(d!==day)o[d+"|"+name]=true;});}   // ancien format « toute la semaine » : converti jour par jour
+  else if(o[day+"|"+name])delete o[day+"|"+name];
+  else o[day+"|"+name]=true;
+  window.fbSave();renderPlanning();
+}
+function offBtn(t,day){
+  const o=isOffT(t,day);
+  return`<button class="off-btn${o?" on":""}" title="${o?"Remettre ce client ce jour":"Client en vacances ce jour"}" onclick="event.stopPropagation();toggleOff('${t.n.replace(/'/g,"\\'")}','${day}')"><i class="ti ti-beach"></i></button>`;
+}
+function toggleSubOpen(id){window.SUBOPEN[id]=!window.SUBOPEN[id];try{localStorage.setItem("planning_subopen"+window.PLANNING_SFX,JSON.stringify(window.SUBOPEN));}catch(e){}renderPlanning();}
+function findTask(id){let r=null;DAYS.forEach(d=>window.ST.tasks[d].forEach(sec=>sec.tasks.forEach(t=>{if(t.id===id)r=t;})));return r;}
+function tglHtml(t){
+  if(!t.sub||!t.sub.length)return"";
+  const o=!!window.SUBOPEN[t.id];const n=t.sub.filter(x=>window.ST.done[x.id]).length;
+  return`<button class="sub-tgl${o?" open":""}" title="Afficher / masquer le détail" onclick="event.stopPropagation();toggleSubOpen('${t.id}')">${t.heure||""}<i class="ti ti-chevron-down"></i></button>`;
+}
+function subHtml(t){
+  if(!t.sub||!t.sub.length||!window.SUBOPEN[t.id])return"";
+  return`<div class="sub-list">${t.sub.map(x=>{const dn=!!window.ST.done[x.id];
+    return`<div class="sub-row${dn?" done":""}" onclick="event.stopPropagation();toggleSub('${t.id}','${x.id}')"><div class="sub-chk${dn?" on":""}"><i class="ti ti-check"></i></div><span class="sub-lbl">${x.n}</span><span class="sub-meta">${x.fmt||""}</span></div>`;}).join("")}</div>`;
+}
 function taskRow(t,day,si){
+  let h=taskRow0(t,day,si);
+  const off=isOffT(t,day)&&t.b==="a";
+  if(off){
+    h=h.replace(/onclick="toggle\('[^']*'\)"/,"").replace('class="task-row','class="task-row off').replace('class="multi-row','class="multi-row off');
+  }
+  if(t.b==="a"){const j=h.search(/<button class="(del-btn|multi-del)"/);if(j>0)h=h.slice(0,j)+offBtn(t,day)+h.slice(j);}
+  if(off)return h;
+  const g=tglHtml(t);
+  if(g){const i=h.search(/<button class="(del-btn|multi-del)"/);if(i>0)h=h.slice(0,i)+g+h.slice(i);}
+  return h+subHtml(t);
+}
+function taskRow0(t,day,si){
   if(t.m){
     const all=jList(t).every(j=>window.ST.done[t.id+"_j"+j]);
     return`<div class="multi-row${all?" done":""}">
@@ -1026,7 +1131,7 @@ function taskRow(t,day,si){
   const badgeCls=t.b==="h"?"b-h":"b-a";
   const destHtml=t.dest?`<span class="task-dest">${t.dest}</span>`:"";
   // Colonne droite fixe : badge (ou espace) + heure (ou espace)
-  const rightHtml=t.heure?`<span class="task-heure">${t.heure}</span>`:"";
+  const rightHtml=(t.heure&&!t.sub)?`<span class="task-heure">${t.heure}</span>`:"";
   return`<div class="task-row${dn?" done":""}" onclick="toggle('${t.id}')" tabindex="0">
     <div class="chk${dn?" on":""}"><i class="ti ti-check"></i></div>
     <div style="flex:1;min-width:0;display:flex;align-items:center;gap:4px;flex-wrap:wrap">
@@ -1038,9 +1143,9 @@ function taskRow(t,day,si){
 }
 
 function grpTasks(day,si,kind){
-  return window.ST.tasks[day][si].tasks.filter(tk=>taskActive(tk,day)&&(kind==="a"?(tk.b==="a"||tk.m):(tk.b==="h"&&!tk.m)));
+  return window.ST.tasks[day][si].tasks.filter(tk=>taskActive(tk,day)&&!isOffT(tk,day)&&(kind==="a"?(tk.b==="a"||tk.m):(tk.b==="h"&&!tk.m)));
 }
-function grpKeys(tk){return tk.m?jList(tk).map(j=>tk.id+"_j"+j):[tk.id];}
+function grpKeys(tk){return (tk.m?jList(tk).map(j=>tk.id+"_j"+j):[tk.id]).concat((tk.sub||[]).map(x=>x.id));}
 function checkGroup(day,si,kind){
   const keys=[].concat(...grpTasks(day,si,kind).map(grpKeys));
   const all=keys.length&&keys.every(k=>window.ST.done[k]);
@@ -1517,7 +1622,7 @@ function nonCoches(day){
   if(!S||!S.tasks||!S.tasks[day])return[];
   const r=[];
   S.tasks[day].forEach(sec=>secShown(sec.sec)&&sec.tasks.forEach(t=>{
-    if(!taskActive(t,day,0))return;
+    if(!taskActive(t,day,0)||isOffS(S,t,day))return;
     if(t.m){const mq=jList(t).filter(j=>!S.done[t.id+"_j"+j]);if(mq.length)r.push(t.n);}
     else if(!S.done[t.id])r.push(t.n);
   }));
