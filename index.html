@@ -238,6 +238,18 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 .task-row.off .task-lbl::after,.multi-row.off .multi-lbl::after{content:" · vacances";font-size:11px;font-style:italic;text-decoration:none;display:inline-block;color:#B45309}
 .task-row.off .off-btn,.multi-row.off .off-btn{opacity:1}
 .m-heure{text-align:right;font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;font-style:italic;flex-shrink:0}
+.mv-btn{background:none;border:none;cursor:pointer;color:var(--text3);padding:2px 3px;border-radius:6px;display:flex;align-items:center;flex-shrink:0;opacity:0;font-size:14px}
+.task-row:hover .mv-btn,.mv-btn.on{opacity:1}
+.mv-btn.on{color:#1D4ED8}
+.mv-btn:hover{background:rgba(0,0,0,.06)}
+@media(pointer:coarse){.mv-btn{opacity:1}}
+.mv-tag{font-size:11px;font-style:italic;color:#1D4ED8;margin-left:4px}
+#mv-pop{background:#fff;border:1px solid var(--border-md);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:8px;display:flex;flex-direction:column;gap:4px;min-width:170px}
+.mv-title{font-size:12px;font-weight:700;color:var(--text2);padding:2px 4px 4px}
+.mv-day{font-family:inherit;font-size:14px;text-align:left;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:#fff;cursor:pointer}
+.mv-day:hover:not(:disabled){background:#EFF6FF;border-color:#93C5FD}
+.mv-day.cur{opacity:.4;cursor:default}
+.mv-cancel{font-family:inherit;font-size:13px;padding:5px;border:none;background:none;color:var(--text3);cursor:pointer}
 .sub-tgl{margin-left:2px;vertical-align:middle;background:none;border:none;cursor:pointer;color:var(--text2);display:flex;align-items:center;gap:3px;padding:2px 4px;border-radius:6px;font-size:11px;font-family:'DM Mono',monospace;font-style:italic;color:var(--text3);flex-shrink:0}
 .sub-tgl:hover{background:rgba(0,0,0,.06)}
 .sub-tgl i{font-size:14px;transition:transform .15s}
@@ -525,7 +537,7 @@ window.fbLoadWeek = function(wkey, cb, past){
   const essai=i=>{
     if(i>=paths.length){
       // Semaine encore vierge : même structure de tâches que la semaine en cours, cases vides
-      const base=JSON.parse(JSON.stringify((window.ST_MAIN&&window.ST_MAIN.tasks)||window._DEF_TASKS));
+      const base=window.ST_MAIN?window.revertMoves(window.ST_MAIN):JSON.parse(JSON.stringify(window._DEF_TASKS));
       cb({tasks:base,done:{},free:{},operateurs:{},savedWn:wkey,mig:window.ST_MAIN?window.ST_MAIN.mig:undefined},"future");
       return;
     }
@@ -591,14 +603,14 @@ onValue(SREF, snap=>{
           newST={...futureData, savedWn:curKey};
         } else {
           // Semaine vierge — structure copiée, opérateurs réinitialisés, cases vides
-          newST={tasks:JSON.parse(JSON.stringify(oldData.tasks)),done:{},free:{},operateurs:{},savedWn:curKey,mig:oldData.mig};
+          newST={tasks:window.revertMoves(oldData),done:{},free:{},operateurs:{},savedWn:curKey,mig:oldData.mig};
         }
         window.normalizeState(newST);
         window.ST_MAIN=newST;window.ST=newST;window.stWn=curKey;
         set(SREF, JSON.parse(JSON.stringify(newST)));
         showPlanning();syncBadge("ok");
       }).catch(()=>{
-        const newST={tasks:JSON.parse(JSON.stringify(oldData.tasks)),done:{},free:{},operateurs:{},savedWn:curKey,mig:oldData.mig};
+        const newST={tasks:window.revertMoves(oldData),done:{},free:{},operateurs:{},savedWn:curKey,mig:oldData.mig};
         window.normalizeState(newST);
         window.ST_MAIN=newST;window.ST=newST;window.stWn=curKey;
         set(SREF, JSON.parse(JSON.stringify(newST)));
@@ -1041,7 +1053,7 @@ function archiveAndReset(){
   if(ex>=0)window.HIST[ex]=snap;else window.HIST.unshift(snap);
   window.fbSaveHist();
   // Nouvelle semaine : on garde la structure (clients), on vide les cases
-  window.ST={tasks:JSON.parse(JSON.stringify(window.ST.tasks)),done:{},free:{},operateurs:{},mig:window.ST.mig,savedWn:key};
+  window.ST={tasks:window.revertMoves(window.ST),done:{},free:{},operateurs:{},mig:window.ST.mig,savedWn:key};
   window.fbSave();renderPlanning();
   alert("Semaine "+snap.label+" archivée — "+snap.pct+"% !");
 }
@@ -1114,9 +1126,55 @@ function toggleOff(name,day){
   else o[day+"|"+name]=true;
   window.fbSave();renderPlanning();
 }
+function mvBtn(t,day){
+  const on=!!((window.ST.moved||{})[t.id]);
+  return`<button class="mv-btn${on?" on":""}" title="Décaler ce client sur un autre jour (cette semaine seulement)" onclick="event.stopPropagation();openMove('${t.id}','${day}',event)"><i class="ti ti-arrows-left-right"></i></button>`;
+}
 function offBtn(t,day){
   const o=isOffT(t,day);
   return`<button class="off-btn${o?" on":""}" title="${o?"Remettre ce client ce jour":"Client en vacances ce jour"}" onclick="event.stopPropagation();toggleOff('${t.n.replace(/'/g,"\\'")}','${day}')"><i class="ti ti-beach"></i></button>`;
+}
+// Décalage ponctuel d'un client vers un autre jour (uniquement pour la semaine affichée)
+window.revertMoves=function(st){
+  const tasks=JSON.parse(JSON.stringify(st.tasks));
+  const mv=st.moved||{};
+  Object.keys(mv).forEach(id=>{
+    const m=mv[id];let found=null;
+    (tasks[m.to]||[]).forEach(sec=>{const k=sec.tasks.findIndex(t=>t.id===id);if(k>=0){found=sec.tasks.splice(k,1)[0];}});
+    if(!found)return;
+    let dst=(tasks[m.from]||[]).find(x=>x.sec===m.sec);
+    if(!dst){dst={sec:m.sec,tasks:[]};(tasks[m.from]=tasks[m.from]||[]).push(dst);}
+    dst.tasks.splice(Math.min(m.i,dst.tasks.length),0,found);
+  });
+  return tasks;
+};
+function moveTask(id,toDay){
+  const S=window.ST;if(!S.moved)S.moved={};
+  let task=null,fromDay=null,secName=null,idx=0;
+  DAYS.forEach(d=>S.tasks[d].forEach(sec=>{const k=sec.tasks.findIndex(t=>t.id===id);if(k>=0){task=sec.tasks.splice(k,1)[0];fromDay=d;secName=sec.sec;idx=k;}}));
+  if(!task)return;
+  const rec=S.moved[id];
+  const orig=rec?{from:rec.from,sec:rec.sec,i:rec.i}:{from:fromDay,sec:secName,i:idx};
+  if(toDay===orig.from){delete S.moved[id];
+    let dst=S.tasks[toDay].find(x=>x.sec===orig.sec);if(!dst){dst={sec:orig.sec,tasks:[]};S.tasks[toDay].push(dst);}
+    dst.tasks.splice(Math.min(orig.i,dst.tasks.length),0,task);
+  }else{
+    S.moved[id]={...orig,to:toDay};
+    let dst=S.tasks[toDay].find(x=>x.sec===secName);if(!dst){dst={sec:secName,tasks:[]};S.tasks[toDay].push(dst);}
+    dst.tasks.push(task);
+  }
+  closeMove();window.fbSave();renderPlanning();
+}
+function closeMove(){const e=document.getElementById("mv-pop");if(e)e.remove();}
+function openMove(id,day,ev){
+  closeMove();
+  const rec=(window.ST.moved||{})[id];
+  const pop=document.createElement("div");pop.id="mv-pop";
+  const r=ev.currentTarget.getBoundingClientRect();
+  pop.style.cssText=`position:fixed;z-index:9999;top:${Math.min(r.bottom+4,window.innerHeight-250)}px;left:${Math.max(8,Math.min(r.left-120,window.innerWidth-190))}px`;
+  pop.innerHTML=`<div class="mv-title">Décaler ce client ${rec?"(déjà décalé)":"cette semaine"}</div>`+DAYS.map(d=>`<button class="mv-day${d===day?" cur":""}" ${d===day?"disabled":""} onclick="moveTask('${id}','${d}')">${DLF[d]}${rec&&d===rec.from?" (jour d'origine)":""}</button>`).join("")+`<button class="mv-cancel" onclick="closeMove()">Annuler</button>`;
+  document.body.appendChild(pop);
+  setTimeout(()=>document.addEventListener("click",function f(e){if(!pop.contains(e.target)){closeMove();document.removeEventListener("click",f);}}),0);
 }
 function toggleSubOpen(id){window.SUBOPEN[id]=!window.SUBOPEN[id];try{localStorage.setItem("planning_subopen"+window.PLANNING_SFX,JSON.stringify(window.SUBOPEN));}catch(e){}renderPlanning();}
 function findTask(id){let r=null;DAYS.forEach(d=>window.ST.tasks[d].forEach(sec=>sec.tasks.forEach(t=>{if(t.id===id)r=t;})));return r;}
@@ -1136,7 +1194,9 @@ function taskRow(t,day,si){
   if(off){
     h=h.replace(/onclick="toggle\('[^']*'\)"/,"").replace('class="task-row','class="task-row off').replace('class="multi-row','class="multi-row off');
   }
-  {const j=h.search(/<button class="(del-btn|multi-del)"/);if(j>0)h=h.slice(0,j)+offBtn(t,day)+h.slice(j);}
+  {const j=h.search(/<button class="(del-btn|multi-del)"/);if(j>0)h=h.slice(0,j)+offBtn(t,day)+(t.m?"":mvBtn(t,day))+h.slice(j);}
+  const mvr=(window.ST.moved||{})[t.id];
+  if(mvr&&!t.m)h=h.replace(/(<span class="task-lbl">[^<]*<\/span>)/,`$1<span class="mv-tag">de ${mvr.from}</span>`);
   if(t.m){h=h.replace('<div class="multi-checks">',`<span class="m-heure">${t.heure||""}</span><div class="multi-checks">`);}
   if(off)return h;
   const g=tglHtml(t);
