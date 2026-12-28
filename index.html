@@ -668,7 +668,7 @@ if(IS_PERSO){const te=document.getElementById("tab-equipe");if(te)te.style.displ
 
 // Nouveaux clients : démarrent le 28 décembre 2026 (invisibles et non comptés avant)
 const START_NEW="2026-12-28";
-const NEW_DAILY=["Sud-Ouest","L'Éclair des Pyrénées","Dordogne","TVPI","TV7","La Dépêche du Midi","Le Petit Bleu","Nouvelle République des Pyrénées","La Charente Libre"];
+const NEW_DAILY=["Sud-Ouest","Pyrénées Presse","Dordogne","TVPI","TV7","La Dépêche du Midi","Le Petit Bleu","Nouvelle République des Pyrénées","La Charente Libre"];
 const nd=(p,m)=>NEW_DAILY.map((n,i)=>({id:p+(i+1),n,b:"a",...(m?{m:1}:{}),debut:START_NEW}));
 
 const SUBS={
@@ -821,6 +821,10 @@ function normalizeState(st){
   // Les 3 hebdos du mardi (début 28/12) forment un groupe vert à part
   DAYS.forEach(d=>st.tasks[d].forEach(sec=>sec.tasks.forEach(t=>{
     if(/^nh[123]$/.test(t.id)&&t.grp!=="vert"){t.grp="vert";changed=true;}
+  })));
+  // L'Éclair des Pyrénées renommé Pyrénées Presse (semaines déjà enregistrées)
+  DAYS.forEach(d=>st.tasks[d].forEach(sec=>sec.tasks.forEach(t=>{
+    if(t.n==="L'Éclair des Pyrénées"||t.n==="L’Éclair des Pyrénées"){t.n="Pyrénées Presse";changed=true;}
   })));
   // Week'N supprimé du planning (retiré des semaines déjà enregistrées)
   DAYS.forEach(d=>st.tasks[d].forEach(sec=>{
