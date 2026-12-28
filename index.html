@@ -834,6 +834,21 @@ function normalizeState(st){
     });});
     st.mig=2;changed=true;
   }
+  if((st.mig||0)<3){
+    // Migration 3 : NRCO et Corse Matin remis le jeudi s'ils avaient été supprimés
+    const sec=(st.tasks.jeudi||[]).find(x=>x.sec==="meteo");
+    const ordre=(DEF.jeudi.find(x=>x.sec==="meteo")||{tasks:[]}).tasks.filter(t=>t.b==="a"&&!t.debut);
+    if(sec){
+      ["NRCO","Corse Matin"].forEach(nom=>{
+        if(sec.tasks.some(t=>t.n===nom))return;
+        const k=ordre.findIndex(t=>t.n===nom);if(k<0)return;
+        let pos=0;
+        for(let i=k-1;i>=0;i--){const q=sec.tasks.findIndex(t=>t.n===ordre[i].n);if(q>=0){pos=q+1;break;}}
+        sec.tasks.splice(pos,0,JSON.parse(JSON.stringify(ordre[k])));
+      });
+    }
+    st.mig=3;changed=true;
+  }
   return changed;
 }
 window.normalizeState=normalizeState;
