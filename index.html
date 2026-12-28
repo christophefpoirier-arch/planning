@@ -237,6 +237,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 .task-row.off .task-lbl,.multi-row.off .multi-lbl{text-decoration:line-through;color:var(--text3)}
 .task-row.off .task-lbl::after,.multi-row.off .multi-lbl::after{content:" · vacances";font-size:11px;font-style:italic;text-decoration:none;display:inline-block;color:#B45309}
 .task-row.off .off-btn,.multi-row.off .off-btn{opacity:1}
+.m-heure{text-align:right;font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;font-style:italic;flex-shrink:0}
 .sub-tgl{background:none;border:none;cursor:pointer;color:var(--text2);display:flex;align-items:center;gap:3px;padding:2px 4px;border-radius:6px;font-size:11px;font-family:'DM Mono',monospace;font-style:italic;color:var(--text3);flex-shrink:0}
 .sub-tgl:hover{background:rgba(0,0,0,.06)}
 .sub-tgl i{font-size:14px;transition:transform .15s}
@@ -335,6 +336,15 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 .cal-day-cell.absent-bruno{background:#FFEDD5}
 .cal-day-cell.absent-start-delphine{border-left:3px solid #6D28D9}
 .cal-day-cell.absent-start-bruno{border-left:3px solid #C2410C}
+/* Vendredi : colonnes fixes (nom | heure | cases J+ | boutons) pour que les cases soient toujours alignées */
+.multi-row{display:grid;grid-template-columns:minmax(0,1fr) 34px 62px 20px;gap:0 4px;align-items:center}
+.multi-row .multi-lbl{grid-column:1;grid-row:1/span 3;min-width:0;overflow-wrap:anywhere;font-size:15px}
+.multi-row .m-heure{grid-column:2;grid-row:1/span 3;min-width:0;white-space:nowrap}
+.multi-row .multi-checks{grid-column:3;grid-row:1/span 3}
+.multi-row .off-btn{grid-column:4;grid-row:1}
+.multi-row .sub-tgl{grid-column:4;grid-row:2}
+.multi-row .multi-del{grid-column:4;grid-row:3}
+.multi-row .off-btn,.multi-row .sub-tgl,.multi-row .multi-del{width:20px;height:16px;padding:0;justify-content:center;align-items:center}
 </style>
 </head>
 <body>
@@ -708,7 +718,7 @@ const DEF={
       {id:"j1",n:"Libération",b:"a"},{id:"j2",n:"Paris-Normandie",b:"a"},{id:"j3",n:"NRCO",b:"a"},
       {id:"j4",n:"Nord-Littoral",b:"a"},{id:"j5",n:"Quotidien de la Réunion",b:"a"},{id:"j6",n:"Corse Matin",b:"a"},
       {id:"j7",n:"Indépendant",b:"a"},{id:"j8",n:"Midi-Libre",b:"a"},{id:"j9",n:"La Provence",b:"a"},
-      {id:"j10",n:"Week'N",b:"h"},
+      
       ...nd("nj"),
     ]},
     {sec:"pasapas",tasks:[{id:"j11",n:"Illustration",b:"a",dest:"Charlotte"}]},
@@ -801,6 +811,12 @@ function normalizeState(st){
   DAYS.forEach(d=>st.tasks[d].forEach(sec=>sec.tasks.forEach(t=>{
     if(/^nh[123]$/.test(t.id)&&t.grp!=="vert"){t.grp="vert";changed=true;}
   })));
+  // Week'N supprimé du planning (retiré des semaines déjà enregistrées)
+  DAYS.forEach(d=>st.tasks[d].forEach(sec=>{
+    const n0=sec.tasks.length;
+    sec.tasks=sec.tasks.filter(t=>t.n!=="Week'N");
+    if(sec.tasks.length!==n0)changed=true;
+  }));
   // Sous-listes TVPI / TV7 (ajoutées si absentes)
   DAYS.forEach(d=>st.tasks[d].forEach(sec=>sec.tasks.forEach(t=>{
     if(SUBH[t.n]&&t.b==="a"&&t.heure!==SUBH[t.n]){t.heure=SUBH[t.n];changed=true;}
@@ -1093,7 +1109,7 @@ function findTask(id){let r=null;DAYS.forEach(d=>window.ST.tasks[d].forEach(sec=
 function tglHtml(t){
   if(!t.sub||!t.sub.length)return"";
   const o=!!window.SUBOPEN[t.id];const n=t.sub.filter(x=>window.ST.done[x.id]).length;
-  return`<button class="sub-tgl${o?" open":""}" title="Afficher / masquer le détail" onclick="event.stopPropagation();toggleSubOpen('${t.id}')">${t.heure||""}<i class="ti ti-chevron-down"></i></button>`;
+  return`<button class="sub-tgl${o?" open":""}${t.m?" mcol":""}" title="Afficher / masquer le détail" onclick="event.stopPropagation();toggleSubOpen('${t.id}')">${t.m?"":(t.heure||"")}<i class="ti ti-chevron-down"></i></button>`;
 }
 function subHtml(t){
   if(!t.sub||!t.sub.length||!window.SUBOPEN[t.id])return"";
@@ -1102,11 +1118,12 @@ function subHtml(t){
 }
 function taskRow(t,day,si){
   let h=taskRow0(t,day,si);
-  const off=isOffT(t,day)&&t.b==="a";
+  const off=isOffT(t,day);
   if(off){
     h=h.replace(/onclick="toggle\('[^']*'\)"/,"").replace('class="task-row','class="task-row off').replace('class="multi-row','class="multi-row off');
   }
-  if(t.b==="a"){const j=h.search(/<button class="(del-btn|multi-del)"/);if(j>0)h=h.slice(0,j)+offBtn(t,day)+h.slice(j);}
+  {const j=h.search(/<button class="(del-btn|multi-del)"/);if(j>0)h=h.slice(0,j)+offBtn(t,day)+h.slice(j);}
+  if(t.m){h=h.replace('<div class="multi-checks">',`<span class="m-heure">${t.heure||""}</span><div class="multi-checks">`);}
   if(off)return h;
   const g=tglHtml(t);
   if(g){const i=h.search(/<button class="(del-btn|multi-del)"/);if(i>0)h=h.slice(0,i)+g+h.slice(i);}
