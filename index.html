@@ -832,6 +832,14 @@ function normalizeState(st){
     sec.tasks=sec.tasks.filter(t=>t.n!=="Week'N");
     if(sec.tasks.length!==n0)changed=true;
   }));
+  // La Charente Libre placée entre Dordogne et TVPI
+  DAYS.forEach(d=>st.tasks[d].forEach(sec=>{
+    const k=sec.tasks.findIndex(t=>t.n==="La Charente Libre"),dd=sec.tasks.findIndex(t=>t.n==="Dordogne");
+    if(k<0||dd<0||k===dd+1)return;
+    const tk=sec.tasks.splice(k,1)[0];
+    const dd2=sec.tasks.findIndex(t=>t.n==="Dordogne");
+    sec.tasks.splice(dd2+1,0,tk);changed=true;
+  }));
   // Sous-listes TVPI / TV7 (ajoutées si absentes)
   DAYS.forEach(d=>st.tasks[d].forEach(sec=>sec.tasks.forEach(t=>{
     if(SUBH[t.n]&&t.b==="a"&&t.heure!==SUBH[t.n]){t.heure=SUBH[t.n];changed=true;}
